@@ -46,7 +46,7 @@
   const cards = [];
   const hass = {
     states,
-    entities: { ['button.' + B + '_feed']: { device_id: 'dev1', platform: 'mqtt' } },
+    entities: Object.fromEntries(Object.keys(states).map((id) => [id, { device_id: 'dev1', platform: 'mqtt' }])),
     devices: { dev1: { name: 'Kitchen feeder', name_by_user: null } },
     user: { is_admin: true },
     callService(domain, service, data = {}) {
@@ -78,7 +78,7 @@
   };
   function push() { const next = { ...hass, states: { ...states } }; cards.forEach((c) => { c.hass = next; }); }
   const board = document.getElementById('board');
-  for (const [cls, config] of [['', { entity: 'button.' + B + '_feed' }], ['narrow', { entity: 'button.' + B + '_feed', name: 'Vanya' }]]) {
+  for (const [cls, config] of [['', { entity: 'button.' + B + '_feed' }], ['narrow', { device: 'dev1', name: 'Vanya' }]]) {
     const wrap = document.createElement('div'); wrap.className = cls;
     const card = document.createElement('homecore-feeder-card');
     card.setConfig(config);

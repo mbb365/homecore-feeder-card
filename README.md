@@ -19,18 +19,22 @@ You need Home Assistant 2026.11 or later with its Marketplace (or HACS), signed 
 1. **Add the repository.** Open **Settings → Marketplace**, tap **⋮** (top right) → **Add custom repository**. Paste `https://github.com/mbb365/homecore-feeder-card`, set the type to **Dashboard**, then tap **Add**.
 2. **Install the card.** Search for **HomeCore Feeder**, open it and tap **Install**.
 3. **Reload** the page in your browser. In the Home Assistant app, close the app completely and open it again.
-4. **Add the card** to a dashboard. Edit the dashboard, tap **Add card**, search for **HomeCore Feeder** and pick your feeder's Feed button. Or in YAML:
+4. **Add the card** to a dashboard. Edit the dashboard, tap **Add card**, search for **HomeCore Feeder** and pick the feeder under **Feeder**: the card finds its Feed control, serving size, sensors and switches from the device. Or in YAML, with the device's id or its Feed entity:
 
    ```yaml
    type: custom:homecore-feeder-card
+   device: 8d3f…            # from the device's page address, or
    entity: button.kitchen_feeder_feed
    ```
+
+The feeder has to be in Home Assistant itself, paired to Zigbee2MQTT or ZHA. A feeder on an Aqara hub stays in the Aqara app: factory-reset it (hold its button about 10 seconds until the light flashes), let Zigbee2MQTT or ZHA permit joining, and it turns up as a device with all its entities.
 
 ## Options
 
 | Option | What it is |
 | --- | --- |
-| `entity` | The feeder's Feed button (or feed select). Required. |
+| `device` | The feeder's device id. The card takes every entity off it. One of `device` and `entity` is required. |
+| `entity` | The feeder's Feed button (or feed select); the other parts are found on its device, or by name. |
 | `name` | The card's name. Default: the button's name without "Feed". |
 | `pet` | The pet's name. Settings in the card can set it too. |
 | `photo_hungry`, `photo_fed` | Your own pet, cut out from the background, hungry and fed. Put the pictures in `config/www/` and give `/local/…` paths. Photos chosen in the card's Settings win over these. Without them the card shows Vanya, the cat it was made for. |

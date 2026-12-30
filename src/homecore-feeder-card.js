@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -43,7 +43,27 @@ const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear
 const clock = (t) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const agoShort = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 120 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const agoFigure = (t, ago = ' ago') => { if (!t) return 'Never'; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'Just now'; if (m < 60) return m + ' min' + ago; if (m < 1440) { const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : '') + ago; } return Math.round(m / 1440) + ' d' + ago; };
-const isFeederKey = (id, states) => /^(button|select)\.(.+)_feed$/.test(id) && Boolean(states['number.' + id.slice(id.indexOf('.') + 1, -5) + '_serving_size']);
+// the Feed control: a button named feed, or a select with a START option (Zigbee2MQTT's way)
+const isFeedId = (id, states) => (/^button\..*feed/.test(id) && !/feeding/.test(id)) || (id.startsWith('select.') && (/_feed$/.test(id) || (states[id]?.attributes?.options || []).includes('START')));
+// the feeder's other parts, by the words in their entity ids (Zigbee2MQTT's and ZHA's)
+const PARTS = { source: [/feeding_source/, 'sensor'], size: [/feeding_size/, 'sensor'], portions: [/portions_per_day|portions_dispensed/, 'sensor'], weight: [/weight_per_day|weight_dispensed/, 'sensor'], mode: [/mode/, 'select'], serving: [/serving_size/, 'number'], gram: [/portion_weight/, 'number'], error: [/error/, 'binary_sensor'], lock: [/child_lock/, 'switch'], led: [/led|indicator/, 'switch'] };
+// the entities of the device picked (or of the Feed entity's device, from the registry Home Assistant hands cards);
+// without a registry, those whose ids start like the Feed entity's
+function entitiesOf(hass, config) {
+  const reg = hass?.entities || {}, states = hass?.states || {}, dev = config.device || (config.entity && reg[config.entity]?.device_id);
+  if (dev) { const ids = Object.keys(reg).filter((id) => reg[id].device_id === dev && states[id]); if (ids.length) return ids; }
+  if (!config.entity) return [];
+  const b = config.entity.slice(config.entity.indexOf('.') + 1).replace(/_?feed$/, '');
+  return Object.keys(states).filter((id) => id.slice(id.indexOf('.') + 1).startsWith(b));
+}
+function feederOf(hass, config) {
+  const ids = entitiesOf(hass, config), states = hass?.states || {};
+  const key = (config.entity && states[config.entity] && isFeedId(config.entity, states) ? config.entity : null) || ids.find((id) => isFeedId(id, states)) || null;
+  const f = { key, device: config.device || (key && hass?.entities?.[key]?.device_id) || null };
+  for (const [part, [re, domain]] of Object.entries(PARTS)) f[part] = ids.find((id) => id.startsWith(domain + '.') && id !== key && re.test(id.slice(id.indexOf('.') + 1))) || null;
+  return f;
+}
+const feedIds = (hass) => Object.keys(hass?.states || {}).filter((id) => isFeedId(id, hass.states));
 
 // Fonts declared inside a shadow root are ignored, so Inter and Geist are added to the page once
 function loadFonts() {
@@ -57,14 +77,15 @@ function loadFonts() {
 
 class HomeCoreFeederCard extends HTMLElement {
   static getStubConfig(hass) {
-    const key = Object.keys(hass?.states || {}).find((id) => isFeederKey(id, hass.states));
-    return { entity: key || 'button.feeder_feed' };
+    const key = feedIds(hass)[0], device = key && hass.entities?.[key]?.device_id;
+    return device ? { device } : { entity: key || 'button.feeder_feed' };
   }
   static getConfigElement() { return document.createElement('homecore-feeder-card-editor'); }
 
   setConfig(config) {
-    if (!config?.entity) throw new Error('Set entity to the feeder\'s Feed button, like button.kitchen_feeder_feed');
+    if (!config?.device && !config?.entity) throw new Error('Pick the feeder: device, or entity (its Feed button, like button.kitchen_feeder_feed)');
     this._config = { ...config };
+    this._fc = null;
     if (this._root) this._render(true);
   }
   getCardSize() { return 6; }
@@ -80,18 +101,21 @@ class HomeCoreFeederCard extends HTMLElement {
   disconnectedCallback() { clearInterval(this._tick); this._tick = 0; this._arts.forEach((a) => a.destroy()); this._arts.clear(); }
 
   /* ------------------------------------------------------------------ the feeder's entities and figures */
-  get key() { return this._config.entity; }
+  get key() { return this._f().key; }
   _st(id) { return this._states?.[id]; }
   _attr(id) { return this._st(id)?.attributes || {}; }
   _num(id, fallback) { const v = Number(this._st(id)?.state); return Number.isFinite(v) ? v : fallback; }
   _f() {
-    const key = this.key, b = key.slice(key.indexOf('.') + 1, -5), s = (d, k) => (this._st(d + '.' + b + '_' + k) ? d + '.' + b + '_' + k : null);
-    return { key, source: s('sensor', 'feeding_source'), size: s('sensor', 'feeding_size'), portions: s('sensor', 'portions_per_day'), weight: s('sensor', 'weight_per_day'),
-      mode: s('select', 'mode'), serving: s('number', 'serving_size'), gram: s('number', 'portion_weight'), error: s('binary_sensor', 'error'), lock: s('switch', 'child_lock'), led: s('switch', 'led_indicator') };
+    const c = this._fc;
+    if (c && c.states === this._states && c.config === this._config && c.reg === this._hass?.entities) return c.f;
+    const f = feederOf(this._hass, this._config);
+    this._fc = { states: this._states, config: this._config, reg: this._hass?.entities, f };
+    return f;
   }
-  get _p() { return this._prefs.feeders?.[this.key] || {}; }
+  get _pk() { return this.key || this._config.device || this._config.entity; }
+  get _p() { return this._prefs.feeders?.[this._pk] || {}; }
   _setPrefs(patch) {
-    this._prefs = { ...this._prefs, feeders: { ...(this._prefs.feeders || {}), [this.key]: { ...this._p, ...patch } } };
+    this._prefs = { ...this._prefs, feeders: { ...(this._prefs.feeders || {}), [this._pk]: { ...this._p, ...patch } } };
     clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => { try { localStorage.setItem('homecore-feeder:' + PREFS_KEY, JSON.stringify(this._prefs)); } catch { /* fine */ } Promise.resolve().then(() => this._hass.callWS({ type: 'frontend/set_user_data', key: PREFS_KEY, value: this._prefs })).catch(() => {}); }, 400);
   }
@@ -103,7 +127,8 @@ class HomeCoreFeederCard extends HTMLElement {
     this._prefsReady = true;
     this._render(true);
   }
-  _name() { return this._config.name || (this._attr(this.key).friendly_name || this.key).replace(/\s*feed$/i, '') || 'Feeder'; }
+  _dev() { return this._hass?.devices?.[this._f().device]; }
+  _name() { const d = this._dev(); return this._config.name || d?.name_by_user || d?.name || (this._attr(this.key).friendly_name || this.key || '').replace(/\s*feed$/i, '') || 'Feeder'; }
   _pet() { return this._p.pet || this._config.pet || this._attr(this.key).pet || 'Vanya'; }
   _serving() { const f = this._f(); return { n: Math.max(1, Math.round(this._num(f.serving, 1))), g: Math.max(1, Math.round(this._num(f.gram, 8))) }; }
   // when the pet was last fed: the button's last press, or the last time the day's portions went up
@@ -190,7 +215,7 @@ class HomeCoreFeederCard extends HTMLElement {
     const list = [...meals].sort((a, b) => a.time.localeCompare(b.time));
     this._setPrefs({ meals: list });
     const schedule = list.map((m) => { const [h, mi] = m.time.split(':').map(Number); return { days: m.days, hour: h, minute: mi, size: m.size }; });
-    const h = this._hass, dev = h?.devices?.[h?.entities?.[this.key]?.device_id];
+    const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
     this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
     this._render(true);
@@ -276,7 +301,8 @@ class HomeCoreFeederCard extends HTMLElement {
     return this._isFeeding() ? 'Feeding ' + this._pet() + '…' : bad ? bad.text + (t ? ' · fed ' + agoShort(t) : '') : (t ? 'Fed ' + agoShort(t) : 'Not fed yet') + ' · ' + this._todayGrams() + ' g today';
   }
   _render(full = false) {
-    if (!this._root || !this._st(this.key)) { if (this._root) this._el.meta.textContent = 'Entity not found: ' + this.key; return; }
+    if (!this._root) return;
+    if (!this.key) { this._el.name.textContent = this._name(); this._el.meta.textContent = this._config.device ? 'No Feed control found on this device' : 'Entity not found: ' + this._config.entity; return; }
     const { card, name, meta, controls } = this._el, f = this._f(), { n, g } = this._serving(), next = this._nextText();
     name.textContent = this._name();
     meta.textContent = this._line();
@@ -359,22 +385,45 @@ class HomeCoreFeederCard extends HTMLElement {
   }
 }
 
-// the card editor: the feeder, the pet's name and the two photos' addresses
+// the card editor: Home Assistant's own device picker (ha-form), the pet's name, the photos' addresses, the topic;
+// plain fields where ha-form is not around (the dev page)
+const FIELDS = [
+  ['device', 'Feeder', 'Pick the feeder device; the card finds its Feed, serving, sensors and switches itself.', { device: { entity: [{ domain: ['button', 'select'] }] } }],
+  ['entity', 'Or its Feed control', 'Only if the device picker does not list it: the Feed button or select.', { entity: { domain: ['button', 'select'] } }],
+  ['name', 'Name', '', { text: {} }],
+  ['pet', 'Pet', '', { text: {} }],
+  ['photo_hungry', 'Photo when hungry', 'A cut-out picture under /local/…, or choose photos in the card\'s Settings.', { text: {} }],
+  ['photo_fed', 'Photo when fed', '', { text: {} }],
+  ['topic', 'MQTT topic for meal times', 'Default: zigbee2mqtt/<device name>/set', { text: {} }],
+];
 class HomeCoreFeederCardEditor extends HTMLElement {
-  setConfig(config) { this._config = { ...config }; this._draw(); }
-  set hass(hass) { this._hass = hass; this._draw(); }
-  _draw() {
-    if (!this._config) return;
-    const feeders = Object.keys(this._hass?.states || {}).filter((id) => isFeederKey(id, this._hass.states));
-    const field = (key, label, hint) => '<label style="display:block;margin:0 0 12px"><div style="font:500 13px/18px system-ui;margin-bottom:4px">' + label + '</div><input data-key="' + key + '" list="' + (key === 'entity' ? 'hcFeeders' : '') + '" value="' + esc(this._config[key] || '') + '" placeholder="' + esc(hint) + '" style="width:100%;box-sizing:border-box;height:40px;padding:0 12px;border:1px solid var(--divider-color,#888);border-radius:10px;background:transparent;color:inherit;font:14px system-ui"></label>';
-    this.innerHTML = '<div style="padding:4px 0">' + field('entity', 'Feeder (its Feed button)', 'button.kitchen_feeder_feed') + '<datalist id="hcFeeders">' + feeders.map((id) => '<option value="' + esc(id) + '">').join('') + '</datalist>' +
-      field('name', 'Name', 'Feeder') + field('pet', 'Pet', 'Vanya') + field('photo_hungry', 'Photo when hungry (optional)', '/local/pets/milo-hungry.png') + field('photo_fed', 'Photo when fed (optional)', '/local/pets/milo-fed.png') + field('topic', 'MQTT topic for meal times (optional)', 'zigbee2mqtt/Kitchen feeder/set') + '</div>';
-    this.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
-      const next = { ...this._config };
-      if (inp.value.trim()) next[inp.dataset.key] = inp.value.trim(); else delete next[inp.dataset.key];
-      this._config = next;
-      this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: next }, bubbles: true, composed: true }));
-    }));
+  setConfig(config) { this._config = { ...config }; if (this._form) this._form.data = this._config; else this._draw(); }
+  set hass(hass) { this._hass = hass; if (this._form) this._form.hass = hass; else this._draw(); }
+  _emit(next) {
+    for (const k of Object.keys(next)) if (next[k] === '' || next[k] == null) delete next[k];
+    this._config = next;
+    this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: next }, bubbles: true, composed: true }));
+  }
+  async _draw() {
+    if (!this._config || !this._hass || this._drawing) return;
+    this._drawing = true;
+    if (!customElements.get('ha-form') && window.loadCardHelpers) {
+      try { const helpers = await window.loadCardHelpers(); const el = helpers.createCardElement({ type: 'entities', entities: [] }); await el.constructor.getConfigElement(); } catch { /* then the plain fields */ }
+    }
+    if (customElements.get('ha-form')) {
+      const form = this._form = document.createElement('ha-form');
+      form.hass = this._hass;
+      form.data = this._config;
+      form.schema = FIELDS.map(([name, , , selector]) => ({ name, selector }));
+      form.computeLabel = (f) => FIELDS.find((x) => x[0] === f.name)?.[1] || f.name;
+      form.computeHelper = (f) => FIELDS.find((x) => x[0] === f.name)?.[2] || '';
+      form.addEventListener('value-changed', (ev) => { ev.stopPropagation(); this._emit({ type: this._config.type, ...ev.detail.value }); });
+      this.replaceChildren(form);
+      return;
+    }
+    const field = ([key, label, help]) => '<label style="display:block;margin:0 0 12px"><div style="font:500 13px/18px system-ui;margin-bottom:4px">' + label + '</div><input data-key="' + key + '" value="' + esc(this._config[key] || '') + '" placeholder="' + esc(help) + '" style="width:100%;box-sizing:border-box;height:40px;padding:0 12px;border:1px solid var(--divider-color,#888);border-radius:10px;background:transparent;color:inherit;font:14px system-ui"></label>';
+    this.innerHTML = '<div style="padding:4px 0">' + FIELDS.map(field).join('') + '</div>';
+    this.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => this._emit({ ...this._config, [inp.dataset.key]: inp.value.trim() })));
   }
 }
 
