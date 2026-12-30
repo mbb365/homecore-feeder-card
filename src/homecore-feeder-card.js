@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -30,6 +30,7 @@ const I = {
   bars: svg('M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z'),
   cog: svg('M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z'),
   more: svg('M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z'),
+  tune: svg('M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z'),
   close: svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z'),
   chevron: svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'),
   plus: svg('M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z'),
@@ -63,6 +64,7 @@ function feederOf(hass, config) {
   for (const [part, [re, domain]] of Object.entries(PARTS)) f[part] = ids.find((id) => id.startsWith(domain + '.') && id !== key && re.test(id.slice(id.indexOf('.') + 1))) || null;
   return f;
 }
+const PAGES = [['Control', I.tune], ['Meal times', I.clock], ['Eaten', I.bars], ['Settings', I.cog]];
 const PART_WORDS = [['key', 'Feed'], ['serving', 'Serving size'], ['gram', 'Portion weight'], ['mode', 'Mode'], ['portions', 'Portions today'], ['weight', 'Weight today'], ['size', 'Last feeding size'], ['source', 'Last feeding source'], ['error', 'Error'], ['lock', 'Child lock'], ['led', 'Light']];
 const feedIds = (hass) => Object.keys(hass?.states || {}).filter((id) => isFeedId(id, hass.states));
 
@@ -219,9 +221,12 @@ class HomeCoreFeederCard extends HTMLElement {
     const schedule = list.map((m) => { const [h, mi] = m.time.split(':').map(Number); return { days: m.days, hour: h, minute: mi, size: m.size }; });
     const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
-    this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
+    if (this._overMqtt()) this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
     this._render(true);
   }
+  // only a Zigbee2MQTT feeder takes a schedule from here (over MQTT); on ZHA or another integration the meal times
+  // are the card's own reminders. With no registry to tell, a set topic means yes
+  _overMqtt() { const key = this.key, platform = this._hass?.entities?.[key]?.platform; return platform ? platform === 'mqtt' : Boolean(this._p.topic || this._config.topic); }
   _setMeal(i, patch) { const meals = this._meals().map((m) => ({ ...m })); if (!meals[i]) return; meals[i] = { ...meals[i], ...patch }; this._pushMeals(meals); }
   // a photo chosen: shrunk to at most 480 tall (a cut-out PNG keeps its transparency) and kept with the card's prefs
   async _takePhoto(which, file) {
@@ -249,13 +254,17 @@ class HomeCoreFeederCard extends HTMLElement {
       '<section class="card"><header class="head"><button class="iconBtn" type="button" data-open="0" aria-label="More"></button><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-open="0" aria-label="More">' + I.more + '</button></header>' +
       '<div class="space"></div><div class="controls"></div></section>' +
       '<dialog class="sheet"><div class="sheetBox"><div class="sheetHead"><div class="iconBtn" aria-hidden="true">' + I.cat + '</div><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-close aria-label="Close">' + I.close + '</button></div>' +
-      '<div class="tabs" role="tablist"><button type="button" data-page="0" aria-label="Meal times">' + I.clock + '</button><button type="button" data-page="1" aria-label="Eaten">' + I.bars + '</button><button type="button" data-page="2" aria-label="Settings">' + I.cog + '</button></div><div class="page"></div></div></dialog>';
+      '<div class="pages" data-pages>' + PAGES.map(([name], i) => '<section class="page" aria-label="' + name + '">' + (i === 0 ? '<div class="space pop"></div>' : '') + '<div class="ctl" data-ctl="' + i + '"></div></section>').join('') + '</div>' +
+      '<div class="pill" role="tablist" aria-label="Pages"><div class="mark" aria-hidden="true"></div>' + PAGES.map(([name, icon], i) => '<button type="button" role="tab" data-page="' + i + '" aria-label="' + name + '" title="' + name + '" aria-selected="' + (i === 0) + '">' + icon + '</button>').join('') + '</div></div></dialog>';
     this._el = { card: root.querySelector('.card'), icon: root.querySelector('.head .iconBtn'), name: root.querySelector('.head .name'), meta: root.querySelector('.head .meta'), space: root.querySelector('.space'), controls: root.querySelector('.controls'),
-      sheet: root.querySelector('dialog'), sName: root.querySelector('.sheetHead .name'), sMeta: root.querySelector('.sheetHead .meta'), tabs: root.querySelector('.tabs'), page: root.querySelector('.page') };
+      sheet: root.querySelector('dialog'), sName: root.querySelector('.sheetHead .name'), sMeta: root.querySelector('.sheetHead .meta'), pill: root.querySelector('.pill'), mark: root.querySelector('.pill .mark'), track: root.querySelector('[data-pages]'), ctls: [...root.querySelectorAll('[data-ctl]')] };
     this._el.icon.innerHTML = I.cat;
     const art = createFeederArt({ onFeed: () => this._feed() });
     this._arts.set('card', art);
     this._el.space.appendChild(art.el);
+    const popArt = createFeederArt({ onFeed: () => this._feed() });
+    this._arts.set('pop', popArt);
+    root.querySelector('.space.pop').appendChild(popArt.el);
     this._wire();
     this._feedSeen = this._lastFed();
     this._render(true);
@@ -263,13 +272,13 @@ class HomeCoreFeederCard extends HTMLElement {
     if (this.isConnected) this._tick = setInterval(() => this._render(), 30000);
   }
   _wire() {
-    const { sheet, page } = this._el;
+    const { sheet, track } = this._el;
     this._root.addEventListener('click', (ev) => {
       const open = ev.target.closest('[data-open]');
-      if (open) { this._page = Number(open.dataset.open); this._renderSheet(); if (!sheet.open) sheet.showModal(); return; }
+      if (open) { this._open(Number(open.dataset.open)); return; }
       if (ev.target.closest('[data-close]')) { sheet.close(); return; }
       const tab = ev.target.closest('[data-page]');
-      if (tab) { this._page = Number(tab.dataset.page); this._renderSheet(); return; }
+      if (tab) { this._go(Number(tab.dataset.page)); return; }
       const step = ev.target.closest('[data-serving]');
       if (step) { this._setServing(Number(step.dataset.serving)); return; }
       const act = ev.target.closest('[data-act]');
@@ -289,7 +298,9 @@ class HomeCoreFeederCard extends HTMLElement {
     // the backdrop closes the popup
     sheet.addEventListener('click', (ev) => { if (ev.target === sheet) sheet.close(); });
     sheet.addEventListener('close', () => this._render());
-    page.addEventListener('change', (ev) => {
+    // a swipe (the track's own scroll) lands on a page: the pill follows
+    track.addEventListener('scroll', () => { clearTimeout(this._scrollTimer); this._scrollTimer = setTimeout(() => { const page = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (page !== this._page) { this._page = page; this._markPage(); } }, 80); }, { passive: true });
+    track.addEventListener('change', (ev) => {
       const t = ev.target;
       if (t.dataset.feedTime != null && /^\d\d:\d\d$/.test(t.value)) this._setMeal(Number(t.dataset.feedTime), { time: t.value });
       else if (t.dataset.feedDaysOf != null) this._setMeal(Number(t.dataset.feedDaysOf), { days: t.value });
@@ -297,6 +308,26 @@ class HomeCoreFeederCard extends HTMLElement {
       else if (t.hasAttribute('data-feed-topic')) { this._setPrefs({ topic: t.value.trim() || undefined }); }
       else if (t.dataset.photo) this._takePhoto(t.dataset.photo, t.files?.[0]);
     });
+  }
+  _open(page) {
+    const { sheet } = this._el;
+    this._page = page;
+    this._renderSheet();
+    if (!sheet.open) sheet.showModal();
+    requestAnimationFrame(() => { this._slide('instant'); this._markPage(false); });
+  }
+  _go(page) { this._page = Math.max(0, Math.min(PAGES.length - 1, page)); this._slide(); this._markPage(); }
+  _slide(behavior) { const { track } = this._el; track.scrollTo({ left: this._page * track.clientWidth, behavior: behavior || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth') }); }
+  // the pill's mark springs from the last tab to this one, as HomeCore's tabs do; drawn fresh, it is just put there
+  _markPage(spring = true) {
+    const { pill, mark } = this._el, tabs = pill.querySelectorAll('[data-page]');
+    tabs.forEach((b) => { const on = Number(b.dataset.page) === this._page; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    const on = tabs[this._page];
+    if (!on) return;
+    mark.style.transition = spring ? '' : 'none';
+    mark.style.width = on.offsetWidth + 'px';
+    mark.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)';
+    if (!spring) requestAnimationFrame(() => { mark.style.transition = ''; });
   }
   _line() {
     const t = this._lastFed(), bad = this._alert();
@@ -311,44 +342,48 @@ class HomeCoreFeederCard extends HTMLElement {
     card.classList.toggle('alert', Boolean(this._alert()));
     this._arts.forEach((a) => a.update(this._view()));
     const html = (f.serving ? '<div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (n - 1) + '" aria-label="Fewer portions"' + (n <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + n + ' × ' + g + ' g</output><button type="button" data-serving="' + (n + 1) + '" aria-label="More portions"' + (n >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div>' : '') +
-      '<button class="next" type="button" data-open="0" aria-label="' + esc(next.label + ': ' + next.text) + '. Meal times"><span class="nextIcon">' + I.clock + '</span><span class="nextWords"><span class="nextLabel">' + esc(next.label) + '</span><span class="nextText">' + esc(next.text) + '</span></span>' + I.chevron + '</button>';
+      '<button class="next" type="button" data-open="1" aria-label="' + esc(next.label + ': ' + next.text) + '. Meal times"><span class="nextIcon">' + I.clock + '</span><span class="nextWords"><span class="nextLabel">' + esc(next.label) + '</span><span class="nextText">' + esc(next.text) + '</span></span>' + I.chevron + '</button>';
     if (controls.innerHTML !== html) controls.innerHTML = html;
-    if (this._el.sheet.open && (full || !this._el.page.querySelector(':focus'))) this._renderSheet();
+    if (this._el.sheet.open && (full || !this._el.track.querySelector(':focus'))) this._renderSheet();
   }
   _renderSheet() {
-    const { sName, sMeta, tabs, page } = this._el;
+    const { sName, sMeta, ctls } = this._el, [ctl, meals_, eaten, settings] = ctls;
     sName.textContent = this._name();
     sMeta.textContent = this._line();
-    tabs.querySelectorAll('[data-page]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.page) === this._page)));
     const f = this._f(), pet = this._pet(), { n, g } = this._serving(), mode = this._mode();
     const seg = (label, items) => '<div class="field"><div class="label">' + esc(label) + '</div><div class="seg" role="group" aria-label="' + esc(label) + '">' + items.map((it) => '<button type="button" data-act="' + esc(it.act) + '" aria-pressed="' + it.pressed + '">' + esc(it.label) + '</button>').join('') + '</div></div>';
     const act = (domain, service, id, data) => [domain, service, id, data ? JSON.stringify(data) : ''].join('|');
     const onOff = (id, label) => id && seg(label, [{ label: 'Off', act: act('switch', 'turn_off', id), pressed: this._st(id).state !== 'on' }, { label: 'On', act: act('switch', 'turn_on', id), pressed: this._st(id).state === 'on' }]);
-    if (this._page === 0) {
-      const meals = this._mealsSorted(), bad = this._alert();
+    const next = this._nextText(), bad = this._alert();
+    const servingField = f.serving ? '<div class="field"><div class="label">Serving</div><div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (n - 1) + '" aria-label="Fewer portions"' + (n <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + n + ' × ' + g + ' g</output><button type="button" data-serving="' + (n + 1) + '" aria-label="More portions"' + (n >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>' : '';
+    const alertNote = bad ? '<div class="note bad" role="status">' + esc(bad.kind === 'missed' ? pet + ' missed the ' + bad.text.slice(11) + '. Tap ' + pet + ' to feed.' : 'The feeder reports an error. Check it has food and nothing is stuck.') + '</div>' : '';
+    ctl.innerHTML = alertNote + servingField +
+      '<button class="next" type="button" data-page="1" aria-label="' + esc(next.label + ': ' + next.text) + '. Meal times"><span class="nextIcon">' + I.clock + '</span><span class="nextWords"><span class="nextLabel">' + esc(next.label) + '</span><span class="nextText">' + esc(next.text) + '</span></span>' + I.chevron + '</button>';
+    {
+      const meals = this._mealsSorted();
       const row = (m, i) => '<div class="meal" role="group" aria-label="Meal ' + (i + 1) + '"><div class="mealTop"><input class="time" type="time" value="' + esc(m.time) + '" data-feed-time="' + i + '" aria-label="Meal ' + (i + 1) + ' time">' +
         '<select class="days" data-feed-days-of="' + i + '" aria-label="Meal ' + (i + 1) + ' days">' + Object.entries(DAYS_WORDS).map(([k, w]) => '<option value="' + k + '"' + (m.days === k ? ' selected' : '') + '>' + w + '</option>').join('') + (DAYS_WORDS[m.days] ? '' : '<option value="' + esc(m.days) + '" selected>' + esc(cap(m.days)) + '</option>') + '</select>' +
         '<button class="del" type="button" data-meal="del|' + i + '" aria-label="Remove meal ' + (i + 1) + '">' + I.close + '</button></div>' +
         '<div class="step" role="group" aria-label="Meal ' + (i + 1) + ' portions"><button type="button" data-meal="size|' + i + '|' + (m.size - 1) + '" aria-label="Fewer portions"' + (m.size <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + m.size + ' × ' + g + ' g</output><button type="button" data-meal="size|' + i + '|' + (m.size + 1) + '" aria-label="More portions"' + (m.size >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>';
       const portions = meals.reduce((sum, m) => sum + m.size, 0);
       const note = mode === 'manual' ? pet + ' is only fed when someone presses Feed.' : meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
-      page.innerHTML = (bad ? '<div class="note bad" role="status">' + esc(bad.kind === 'missed' ? pet + ' missed the ' + bad.text.slice(11) + '. Tap ' + pet + ' to feed.' : 'The feeder reports an error. Check it has food and nothing is stuck.') + '</div>' : '') +
-        (f.mode ? seg('Meals', [{ label: 'On a schedule', act: act('select', 'select_option', f.mode, { option: 'schedule' }), pressed: mode === 'schedule' }, { label: 'Only by hand', act: act('select', 'select_option', f.mode, { option: 'manual' }), pressed: mode === 'manual' }]) : '') +
-        (f.serving ? '<div class="field"><div class="label">Serving</div><div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (n - 1) + '" aria-label="Fewer portions"' + (n <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + n + ' × ' + g + ' g</output><button type="button" data-serving="' + (n + 1) + '" aria-label="More portions"' + (n >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>' : '') +
+      meals_.innerHTML = (f.mode ? seg('Meals', [{ label: 'On a schedule', act: act('select', 'select_option', f.mode, { option: 'schedule' }), pressed: mode === 'schedule' }, { label: 'Only by hand', act: act('select', 'select_option', f.mode, { option: 'manual' }), pressed: mode === 'manual' }]) : '') +
         (mode === 'manual' ? '' : meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>') +
-        '<div class="note">' + esc(note) + '</div>';
-    } else if (this._page === 1) {
+        '<div class="note">' + esc(note) + (mode === 'manual' || this._overMqtt() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
+    }
+    {
       const BY = { schedule: 'Schedule', manual: 'Button on the feeder', remote: 'App', button: 'Here' };
       const dayWord = (t) => { const d0 = startOfDay(Date.now()), d = startOfDay(t); return d === d0 ? 'Today' : d === d0 - 864e5 ? 'Yesterday' : new Date(t).toLocaleDateString(undefined, { weekday: 'long' }); };
       const feeds = this._log().slice(0, 8);
-      page.innerHTML = '<div class="graphSpace"><div class="groupName">Eaten each day</div><svg class="graph" role="img" aria-label="' + esc(pet) + ', eaten each day"></svg></div>' +
+      eaten.innerHTML = '<div class="graphSpace"><div class="groupName">Eaten each day</div><svg class="graph" role="img" aria-label="' + esc(pet) + ', eaten each day"></svg></div>' +
         (feeds.length ? '<div class="groupName">Feeds</div><div class="rows">' + feeds.map((x) => '<div class="row"><span>' + esc(dayWord(x.at) + ' ' + clock(x.at)) + '</span><span>' + esc(portionsWord(x.portions) + ' · ' + (BY[x.by] || cap(x.by))) + '</span></div>').join('') + '</div>' : '') +
         '<div class="groupName">Each day</div><div class="rows" data-days></div>';
-      this._drawDays(page.querySelector('svg.graph'), page.querySelector('[data-days]'));
-    } else {
+      this._drawDays(eaten.querySelector('svg.graph'), eaten.querySelector('[data-days]'));
+    }
+    {
       const photos = this._p.photos || {}, cfg = this._config;
       const pic = (which, label, url) => '<div class="photo"><div class="label">' + label + '</div><div class="pic">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<span>Vanya</span>') + '</div><div class="acts"><label>Choose<input type="file" accept="image/*" data-photo="' + which + '"></label>' + (photos[which] ? '<button class="remove" type="button" data-photo-remove="' + which + '">Remove</button>' : '') + '</div></div>';
-      page.innerHTML = onOff(f.lock, 'Child lock') + onOff(f.led, 'Light on the feeder') +
+      settings.innerHTML = onOff(f.lock, 'Child lock') + onOff(f.led, 'Light on the feeder') +
         '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + esc(pet) + '" data-feed-pet aria-label="Pet name" placeholder="Name"></div>' +
         '<div class="field"><div class="label">Your pet\'s photos</div><div class="photos">' + pic('hungry', 'Hungry', photos.hungry || cfg.photo_hungry) + pic('fed', 'Fed', photos.fed || cfg.photo_fed) + '</div>' +
         '<div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div>' +
