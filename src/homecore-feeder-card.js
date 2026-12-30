@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.4.2';
+const VERSION = '0.4.3';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -237,10 +237,13 @@ class HomeCoreFeederCard extends HTMLElement {
       : way === 'zha' ? this._hass.callService('zha', 'set_zigbee_cluster_attribute', { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 0xFCC0, cluster_type: 'in', attribute: 0xFFF1, value: feederScheduleHex(list), manufacturer: 0x115F }) : null;
     if (sent) {
       this._wrote = { at: Date.now(), way, pending: true };
-      Promise.resolve(sent).then(() => { this._wrote = { at: Date.now(), way, ok: true }; }, (e) => { console.warn('homecore-feeder-card: schedule not written', e); this._wrote = { at: Date.now(), way, ok: false, error: e?.message || e?.body?.message || String(e) }; }).then(() => this._render(true));
+      Promise.resolve(sent).then(() => {
+        this._wrote = { at: Date.now(), way, ok: true };
+        // the feeder follows its schedule only in schedule mode; set once the schedule is really on it
+        const f = this._f(), modeOpt = f.mode && (this._attr(f.mode).options || []).find((o) => /^schedule$/i.test(o));
+        if (modeOpt && !/^schedule$/i.test(this._st(f.mode).state)) this._call('select', 'select_option', { entity_id: f.mode, option: modeOpt });
+      }, (e) => { console.warn('homecore-feeder-card: schedule not written', e); this._wrote = { at: Date.now(), way, ok: false, error: e?.message || e?.body?.message || String(e) }; }).then(() => this._render(true));
     }
-    const f = this._f(), modeOpt = f.mode && (this._attr(f.mode).options || []).find((o) => /^schedule$/i.test(o));
-    if (way && modeOpt && !/^schedule$/i.test(this._st(f.mode).state)) this._call('select', 'select_option', { entity_id: f.mode, option: modeOpt });
     this._render(true);
   }
   // how meal times reach the feeder: over MQTT on Zigbee2MQTT, as a raw attribute on ZHA, not at all elsewhere.

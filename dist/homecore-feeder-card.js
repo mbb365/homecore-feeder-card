@@ -44,42 +44,42 @@ const Ge = typeof CSS < "u" && ((Oe = CSS.supports) == null ? void 0 : Oe.call(C
 @keyframes fdBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
 @keyframes fdRumble{0%,60%,100%{opacity:0;transform:translateX(0)}20%{opacity:.7;transform:translateX(-1.5px)}40%{opacity:.7;transform:translateX(1.5px)}}
 @media(prefers-reduced-motion:reduce){.fdArt .fdBody,.fdArt.eating .fdCat,.fdArt .fdEye,.fdArt.starving .fdGrumble{animation:none}}
-`, Te = '<defs><clipPath id="fdPaper"><rect class="fdPaperClip" x="0" y="0" width="320" height="180" rx="16"/></clipPath><clipPath id="fdStomachClip"><ellipse cx="' + R.cx + '" cy="' + R.cy + '" rx="' + R.rx + '" ry="' + R.ry + '"/></clipPath></defs>', w = (s) => 'fill="var(--fd-' + s + ')"', V = (s, e, t, a = 6, i = "red", n = "yellow") => {
-  let r = "";
+`, Te = '<defs><clipPath id="fdPaper"><rect class="fdPaperClip" x="0" y="0" width="320" height="180" rx="16"/></clipPath><clipPath id="fdStomachClip"><ellipse cx="' + R.cx + '" cy="' + R.cy + '" rx="' + R.rx + '" ry="' + R.ry + '"/></clipPath></defs>', w = (s) => 'fill="var(--fd-' + s + ')"', V = (s, e, t, a = 6, i = "red", r = "yellow") => {
+  let n = "";
   for (let o = 0; o < a; o++) {
-    const l = o / a * Math.PI * 2, p = (s + Math.cos(l) * t).toFixed(1), c = (e + Math.sin(l) * t).toFixed(1);
-    r += "<ellipse " + w(i) + ' cx="' + p + '" cy="' + c + '" rx="' + (t * 0.62).toFixed(1) + '" ry="' + (t * 0.42).toFixed(1) + '" transform="rotate(' + (l * 180 / Math.PI).toFixed(1) + " " + p + " " + c + ')"/>';
+    const d = o / a * Math.PI * 2, l = (s + Math.cos(d) * t).toFixed(1), m = (e + Math.sin(d) * t).toFixed(1);
+    n += "<ellipse " + w(i) + ' cx="' + l + '" cy="' + m + '" rx="' + (t * 0.62).toFixed(1) + '" ry="' + (t * 0.42).toFixed(1) + '" transform="rotate(' + (d * 180 / Math.PI).toFixed(1) + " " + l + " " + m + ')"/>';
   }
-  return r + "<circle " + w(n) + ' cx="' + s + '" cy="' + e + '" r="' + (t * 0.5).toFixed(1) + '"/>';
-}, j = 1400, ye = (s, e, t) => {
-  let a = "M" + -j + " " + s;
-  for (let i = -j; i < j; i += e) a += " Q" + (i + e / 2) + " " + (s + (i / e & 1 ? t : -t)) + " " + (i + e) + " " + s;
-  return a + " V" + j + " H" + -j + " Z";
+  return n + "<circle " + w(r) + ' cx="' + s + '" cy="' + e + '" r="' + (t * 0.5).toFixed(1) + '"/>';
+}, k = 1400, ye = (s, e, t) => {
+  let a = "M" + -k + " " + s;
+  for (let i = -k; i < k; i += e) a += " Q" + (i + e / 2) + " " + (s + (i / e & 1 ? t : -t)) + " " + (i + e) + " " + s;
+  return a + " V" + k + " H" + -k + " Z";
 };
 function Fe() {
   let s = '<g class="fdSun">';
   for (let i = 0; i < 14; i++) {
-    const n = i / 14 * Math.PI * 2, r = Math.cos(n), o = Math.sin(n);
-    s += "<path " + w("orange") + ' d="M' + (r * 17).toFixed(1) + " " + (o * 17).toFixed(1) + " L" + (Math.cos(n + 0.12) * 26).toFixed(1) + " " + (Math.sin(n + 0.12) * 26).toFixed(1) + " L" + (Math.cos(n - 0.12) * 26).toFixed(1) + " " + (Math.sin(n - 0.12) * 26).toFixed(1) + ' Z"/>';
+    const r = i / 14 * Math.PI * 2, n = Math.cos(r), o = Math.sin(r);
+    s += "<path " + w("orange") + ' d="M' + (n * 17).toFixed(1) + " " + (o * 17).toFixed(1) + " L" + (Math.cos(r + 0.12) * 26).toFixed(1) + " " + (Math.sin(r + 0.12) * 26).toFixed(1) + " L" + (Math.cos(r - 0.12) * 26).toFixed(1) + " " + (Math.sin(r - 0.12) * 26).toFixed(1) + ' Z"/>';
   }
   s += "<circle " + w("cream") + ' r="17"/><circle ' + w("orange") + ' r="6" opacity=".7"/><g class="fdSunFace"><circle ' + w("ink") + ' cx="-6" cy="-4" r="1.9"/><circle ' + w("ink") + ' cx="6" cy="-4" r="1.9"/><path stroke="var(--fd-ink)" stroke-width="2" stroke-linecap="round" fill="none" d="M-6 8 Q0 2 6 8"/><path stroke="var(--fd-ink)" stroke-width="1.6" stroke-linecap="round" fill="none" d="M-10 -9 L-3 -7 M10 -9 L3 -7"/></g></g>';
   let e = V(238, 98, 5, 6, "red") + V(266, 122, 6, 6, "orange", "red") + V(302, 100, 5.5, 5, "cream", "orange") + V(290, 138, 5, 6, "red", "cream");
   const t = ["red", "orange", "cream"];
   let a = 0;
-  for (let i = -j + 30; i < j; i += 96) for (let n = -j + 20 + (i / 96 & 1) * 60; n < j; n += 128, a++)
-    n > -40 && n < 360 && i > -40 && i < 220 || (e += V(n, i, 5 + a % 3, 5 + a % 2, t[a % 3], a % 2 ? "red" : "yellow"));
+  for (let i = -k + 30; i < k; i += 96) for (let r = -k + 20 + (i / 96 & 1) * 60; r < k; r += 128, a++)
+    r > -40 && r < 360 && i > -40 && i < 220 || (e += V(r, i, 5 + a % 3, 5 + a % 2, t[a % 3], a % 2 ? "red" : "yellow"));
   return s + e;
 }
 function Ze() {
   let s = "<path " + w("green") + ' d="' + ye(B, 80, 4) + '"/><path ' + w("green2") + ' d="' + ye(B + 26, 120, 3) + '" opacity=".7"/>';
   const e = ["red", "orange", "cream", "yellow"];
-  for (let t = -j + 8, a = 0; t < j; t += 34, a++) {
+  for (let t = -k + 8, a = 0; t < k; t += 34, a++) {
     const i = t + a * 13 % 11;
     i > 52 && i < 144 || (a % 2 ? s += V(i, B - 7 - a % 3 * 2, 4.5 + a % 3 * 0.7, 5 + a % 2, e[a % 4], a % 3 ? "yellow" : "red") + '<path stroke="var(--fd-green2)" stroke-width="1.6" fill="none" d="M' + i + " " + (B - 3 - a % 3 * 2) + " V" + (B + 6) + '"/>' : s += "<path " + w("green2") + ' d="M' + i + " " + (B + 4) + ' q1 -9 3 -1 q1 -10 3 0 q1 -8 3 -1 l0 3 z"/>');
   }
   return s;
 }
-const Le = Te + '<g clip-path="url(#fdPaper)"><rect x="' + -j + '" y="' + -j + '" width="' + j * 2 + '" height="' + j * 2 + '" ' + w("bg") + '/><rect class="fdRage" x="' + -j + '" y="' + -j + '" width="' + j * 2 + '" height="' + j * 2 + '"/>' + Fe() + // the headline, top left (laid out by `fit`), behind the cat
+const Le = Te + '<g clip-path="url(#fdPaper)"><rect x="' + -k + '" y="' + -k + '" width="' + k * 2 + '" height="' + k * 2 + '" ' + w("bg") + '/><rect class="fdRage" x="' + -k + '" y="' + -k + '" width="' + k * 2 + '" height="' + k * 2 + '"/>' + Fe() + // the headline, top left (laid out by `fit`), behind the cat
 '<text class="fdTitle" aria-hidden="true"><tspan></tspan><tspan></tspan><tspan></tspan></text><g class="fdStage">' + Ze() + // the feeder: a cream hopper with a dark lid and its window of food beside the bowl, the tube down into it
 '<g class="fdFeeder" aria-hidden="true"><rect ' + w("cream") + ' x="64" y="106" width="36" height="46" rx="8"/><rect ' + w("navy") + ' x="60" y="98" width="44" height="10" rx="5"/><rect ' + w("navy") + ' x="72" y="114" width="20" height="20" rx="5"/>' + [[77, 129], [82, 130], [87, 129], [79.5, 124], [84.5, 124], [77, 119], [82, 119], [87, 119]].map(([s, e]) => "<circle " + w("orange") + ' cx="' + s + '" cy="' + e + '" r="1.8"/>').join("") + '<path stroke="var(--fd-navy)" stroke-width="7" stroke-linecap="round" fill="none" d="M82 152 C82 160 88 164 98 165"/><path stroke="var(--fd-cream)" stroke-width="2.6" stroke-linecap="round" fill="none" d="M82 153 C82 159 88 162 96 163"/></g><ellipse class="fdShadow" cx="' + (ve - 2) + '" cy="' + (ke - 3) + '" rx="' + (Y.w * 0.6).toFixed(1) + '" ry="7"/><g class="fdCat" role="button" tabindex="0"><ellipse class="fdHit" cx="' + ve + '" cy="' + (Y.y + Y.h / 2) + '" rx="' + (Y.w / 2 + 14) + '" ry="' + (Y.h / 2 + 6) + '"/><g class="fdBody"><image class="fdPhoto" href="' + Qe + '" x="' + Y.x + '" y="' + Y.y + '" width="' + Y.w + '" height="' + Y.h + '" preserveAspectRatio="xMidYMax meet"/><g class="fdEyes">' + [[146, 32], [168.5, 31]].map(([s, e]) => '<g class="fdEye"><ellipse ' + w("cream") + ' cx="' + s + '" cy="' + e + '" rx="5.8" ry="6.6"/><circle ' + w("ink") + ' cx="' + (s - 1.4) + '" cy="' + (e - 0.8) + '" r="4.4"/><circle ' + w("cream") + ' cx="' + (s - 3.2) + '" cy="' + (e - 3) + '" r="1.5"/><circle ' + w("cream") + ' cx="' + (s + 0.6) + '" cy="' + (e + 1.8) + '" r=".8"/></g>').join("") + '</g><g class="fdAngry">' + [[146, 32, 1], [168.5, 31, -1]].map(([s, e, t]) => "<ellipse " + w("cream") + ' cx="' + s + '" cy="' + (e + 1) + '" rx="5.4" ry="4.2"/><circle ' + w("ink") + ' cx="' + (s + t * 1.2) + '" cy="' + (e + 1.2) + '" r="3"/><path class="fdBrow" d="M' + (s - t * 6.5) + " " + (e - 7) + " L" + (s + t * 6) + " " + (e - 3.5) + '"/>').join("") + '</g><g class="fdGrumble"><path d="M130 100 q-3 4 0 8 M126 96 q-5 8 0 16 M122 92 q-7 12 0 24"/></g><path class="fdGullet" d="M156 42 C162 62 167 84 165 ' + (Je + 4) + '"/><rect class="fdFull" clip-path="url(#fdStomachClip)" x="' + (R.cx - R.rx) + '" y="' + pe + '" width="' + R.rx * 2 + '" height="0"/><ellipse class="fdStomach" cx="' + R.cx + '" cy="' + R.cy + '" rx="' + R.rx + '" ry="' + R.ry + '"/></g></g><g aria-hidden="true"><path ' + w("red") + ' d="M92 160 H136 Q139 160 138 164 L134.5 171 Q133.5 173 131 173 H97 Q94.5 173 93.5 171 L90 164 Q89 160 92 160 Z"/><path ' + w("orange") + ' d="M94 160 H134 L132.5 163.5 H95.5 Z" opacity=".8"/><g class="fdBowlFood">' + [[106, 165], [114, 163.5], [122, 165], [118, 167.5], [110, 168]].map(([s, e]) => "<circle " + w("brown") + ' cx="' + s + '" cy="' + e + '" r="2.3"/>').join("") + '</g></g><g class="fdPellets" aria-hidden="true"></g></g><g class="fdFact" aria-hidden="true"><g class="fdFactFed"><text class="fdFactLabel">Last fed</text><text class="fdFactValue"></text></g><g class="fdFactToday"><text class="fdFactLabel">Amount today</text><text class="fdFactValue"></text></g></g></g>';
 let Be = 0;
@@ -88,35 +88,35 @@ function be({ onFeed: s } = {}) {
   e.setAttribute("viewBox", "0 0 320 180"), e.setAttribute("class", "fdArt tfFeederArt"), e.setAttribute("role", "img");
   const t = "_" + ++Be;
   e.innerHTML = "<style>" + Ne + "</style>" + Le.replace(/fd(Paper|StomachClip)\b/g, (g) => g + t);
-  const a = e.querySelector(".fdFull"), i = e.querySelector(".fdPellets"), n = e.querySelector(".fdCat"), r = e.querySelector(".fdStage"), o = e.querySelector(".fdPaperClip"), l = e.querySelector(".fdTitle"), p = l.querySelectorAll("tspan"), c = e.querySelector(".fdSun"), m = e.querySelector(".fdFactFed"), Q = e.querySelector(".fdFactToday"), v = e.querySelector(".fdFact"), k = (g) => {
+  const a = e.querySelector(".fdFull"), i = e.querySelector(".fdPellets"), r = e.querySelector(".fdCat"), n = e.querySelector(".fdStage"), o = e.querySelector(".fdPaperClip"), d = e.querySelector(".fdTitle"), l = d.querySelectorAll("tspan"), m = e.querySelector(".fdSun"), f = e.querySelector(".fdFactFed"), j = e.querySelector(".fdFactToday"), v = e.querySelector(".fdFact"), Q = (g) => {
     g.type === "keydown" && g.key !== "Enter" && g.key !== " " || (g.preventDefault(), g.stopPropagation(), !A && !h.feeding && (s == null || s()));
   };
-  n.addEventListener("click", k), n.addEventListener("keydown", k);
-  const f = /* @__PURE__ */ new Set(), y = (g, d) => {
-    const u = setTimeout(() => {
-      f.delete(u), g();
-    }, d);
-    return f.add(u), u;
+  r.addEventListener("click", Q), r.addEventListener("keydown", Q);
+  const u = /* @__PURE__ */ new Set(), y = (g, c) => {
+    const p = setTimeout(() => {
+      u.delete(p), g();
+    }, c);
+    return u.add(p), p;
   };
   let h = { pet: "the cat", fullness: 0, hunger: 0, rage: 0, feeding: !1, hungry: !1, fed: "", today: "", photos: null };
   const X = e.querySelector(".fdPhoto");
   let A = 0, K = 0, U = "", H = null;
-  function ee(g, d) {
-    if (!(g > 0 && d > 0)) return;
-    const u = g / d;
+  function ee(g, c) {
+    if (!(g > 0 && c > 0)) return;
+    const p = g / c;
     let C = 320, b = 180, S = 0, I = 0;
-    u > 320 / 180 ? (C = 180 * u, S = -(C - 320) / 2) : (b = 320 / u, I = -(b - 180) * 0.62);
+    p > 320 / 180 ? (C = 180 * p, S = -(C - 320) / 2) : (b = 320 / p, I = -(b - 180) * 0.62);
     const F = [S, I, C, b].map((Z) => Z.toFixed(1)).join(" ");
     if (F === U) return;
     U = F, e.setAttribute("viewBox", F), o.setAttribute("x", S.toFixed(1)), o.setAttribute("y", I.toFixed(1)), o.setAttribute("width", C.toFixed(1)), o.setAttribute("height", b.toFixed(1));
     const L = b < 200;
     e.classList.toggle("tight", L);
     const D = L ? 25 : 30;
-    p.forEach((Z, q) => {
+    l.forEach((Z, q) => {
       Z.setAttribute("x", (S + 16).toFixed(1)), Z.setAttribute("y", (I + 16 + (L ? 22 : 26) + q * D).toFixed(1));
     });
     const le = I + b - 16, Ye = S + C - 16;
-    c.setAttribute("transform", "translate(" + (Ye - 26).toFixed(1) + " " + (I + 16 + 26).toFixed(1) + ")");
+    m.setAttribute("transform", "translate(" + (Ye - 26).toFixed(1) + " " + (I + 16 + 26).toFixed(1) + ")");
     const te = (Z, q, W, _) => {
       const [me, fe] = Z.children;
       [me, fe].forEach((ge) => {
@@ -124,66 +124,66 @@ function be({ onFeed: s } = {}) {
       }), me.setAttribute("y", (W - 19).toFixed(1)), fe.setAttribute("y", W.toFixed(1));
     };
     if ((C - 320) / 2 >= 110)
-      r.removeAttribute("transform"), H = null, te(m, de + 40, B - 52), te(Q, de + 40, B - 8);
+      n.removeAttribute("transform"), H = null, te(f, de + 40, B - 52), te(j, de + 40, B - 8);
     else {
       const Z = I + 16 + D * 0.4, q = le - 44, W = Math.max(0.6, Math.min((q - Z) / Y.h, (C - 2 * 16) / (Se + 20), 2.4));
-      r.setAttribute("transform", "translate(" + (S + C / 2 - Re * W).toFixed(1) + " " + (Z - Y.y * W).toFixed(1) + ") scale(" + W.toFixed(3) + ")");
+      n.setAttribute("transform", "translate(" + (S + C / 2 - Re * W).toFixed(1) + " " + (Z - Y.y * W).toFixed(1) + ") scale(" + W.toFixed(3) + ")");
       const _ = S + C / 2;
-      te(m, _ - 12, le), te(Q, _ + 12, le), H = { mid: _ };
+      te(f, _ - 12, le), te(j, _ + 12, le), H = { mid: _ };
     }
     J();
   }
   const T = typeof ResizeObserver == "function" ? new ResizeObserver((g) => {
-    var u;
-    const d = (u = g[g.length - 1]) == null ? void 0 : u.contentRect;
-    d && ee(d.width, d.height);
+    var p;
+    const c = (p = g[g.length - 1]) == null ? void 0 : p.contentRect;
+    c && ee(c.width, c.height);
   }) : null;
   T == null || T.observe(e);
   function E() {
     const g = Math.round((h.fullness || 0) * 100);
-    e.setAttribute("aria-label", h.feeding || A ? h.pet + " is eating" : h.pet + " by the feeder, " + (h.hungry ? "waiting for a missed meal" : (h.rage || 0) > 0 ? "furious, unfed for hours" : (h.hunger || 0) >= 0.8 ? "very hungry" : g >= 80 ? "full" : g >= 40 ? "part full" : "hungry")), n.setAttribute("aria-label", h.feeding || A ? "Feeding " + h.pet : "Feed " + h.pet + " now"), n.setAttribute("aria-disabled", String(!!(h.feeding || A)));
+    e.setAttribute("aria-label", h.feeding || A ? h.pet + " is eating" : h.pet + " by the feeder, " + (h.hungry ? "waiting for a missed meal" : (h.rage || 0) > 0 ? "furious, unfed for hours" : (h.hunger || 0) >= 0.8 ? "very hungry" : g >= 80 ? "full" : g >= 40 ? "part full" : "hungry")), r.setAttribute("aria-label", h.feeding || A ? "Feeding " + h.pet : "Feed " + h.pet + " now"), r.setAttribute("aria-disabled", String(!!(h.feeding || A)));
   }
   function J() {
     var I, F;
-    const g = e.classList.contains("starving"), d = e.classList.contains("furious"), u = h.hunger || 0, C = h.feeding || A ? ["Yum,", "thank", "you."] : d ? ["Feed", "the cat", "now!"] : g || h.hungry ? ["Feed", "the", "cat."] : u >= 0.4 ? ["Not", "quite", "yet."] : ["Just", "eaten.", "Not yet."];
-    p.forEach((L, D) => {
+    const g = e.classList.contains("starving"), c = e.classList.contains("furious"), p = h.hunger || 0, C = h.feeding || A ? ["Yum,", "thank", "you."] : c ? ["Feed", "the cat", "now!"] : g || h.hungry ? ["Feed", "the", "cat."] : p >= 0.4 ? ["Not", "quite", "yet."] : ["Just", "eaten.", "Not yet."];
+    l.forEach((L, D) => {
       L.textContent !== C[D] && (L.textContent = C[D]);
     });
     const b = h.fed || "", S = h.today || "";
-    if (m.lastElementChild.textContent !== b && (m.lastElementChild.textContent = b), Q.lastElementChild.textContent !== S && (Q.lastElementChild.textContent = S), H) {
-      const L = ((F = (I = m.lastElementChild).getComputedTextLength) == null ? void 0 : F.call(I)) || 110;
-      [...m.children].forEach((D) => D.setAttribute("x", (H.mid - 12 - L).toFixed(1)));
+    if (f.lastElementChild.textContent !== b && (f.lastElementChild.textContent = b), j.lastElementChild.textContent !== S && (j.lastElementChild.textContent = S), H) {
+      const L = ((F = (I = f.lastElementChild).getComputedTextLength) == null ? void 0 : F.call(I)) || 110;
+      [...f.children].forEach((D) => D.setAttribute("x", (H.mid - 12 - L).toFixed(1)));
     }
     v.style.display = b || S ? "" : "none";
   }
   function z(g) {
     K = Math.max(0, Math.min(1, g || 0));
-    const d = K * (pe - Je);
-    a.setAttribute("y", (pe - d).toFixed(1)), a.setAttribute("height", d.toFixed(1));
+    const c = K * (pe - Je);
+    a.setAttribute("y", (pe - c).toFixed(1)), a.setAttribute("height", c.toFixed(1));
   }
   function M(g) {
     h = { ...h, ...g }, A && h.fullness > K || z(h.fullness);
-    const d = Math.max(0, Math.min(1, h.hunger || 0)), u = d >= 0.8 && !h.feeding && !A, C = Math.max(0, Math.min(1, h.rage || 0)), b = C > 0 && !h.feeding && !A;
-    e.style.setProperty("--fd-hunger", d.toFixed(2)), e.style.setProperty("--fd-rage", (b ? 0.35 + C * 0.6 : 0).toFixed(2)), e.classList.toggle("starving", u), e.classList.toggle("furious", b);
-    const S = h.photos && (h.photos.hungry || h.photos.fed), I = !!(h.feeding || A) || d < 0.4, F = S ? I ? h.photos.fed || h.photos.hungry : h.photos.hungry || h.photos.fed : Qe;
+    const c = Math.max(0, Math.min(1, h.hunger || 0)), p = c >= 0.8 && !h.feeding && !A, C = Math.max(0, Math.min(1, h.rage || 0)), b = C > 0 && !h.feeding && !A;
+    e.style.setProperty("--fd-hunger", c.toFixed(2)), e.style.setProperty("--fd-rage", (b ? 0.35 + C * 0.6 : 0).toFixed(2)), e.classList.toggle("starving", p), e.classList.toggle("furious", b);
+    const S = h.photos && (h.photos.hungry || h.photos.fed), I = !!(h.feeding || A) || c < 0.4, F = S ? I ? h.photos.fed || h.photos.hungry : h.photos.hungry || h.photos.fed : Qe;
     X.getAttribute("href") !== F && X.setAttribute("href", F), e.classList.toggle("ownPet", !!S), e.classList.toggle("eating", !!h.feeding || A > 0), e.classList.toggle("hungry", !!h.hungry && !h.feeding && !A), J(), E();
   }
   function G(g) {
-    const d = Math.max(2, Math.min(8, Math.round(g || 1) * 2));
+    const c = Math.max(2, Math.min(8, Math.round(g || 1) * 2));
     if (e.classList.add("served"), !Ge) {
       e.classList.add("eating"), y(() => {
         e.classList.remove("served"), M({});
       }, 4e3);
       return;
     }
-    const u = K;
-    for (let C = 0; C < d; C++) {
+    const p = K;
+    for (let C = 0; C < c; C++) {
       const b = document.createElementNS(xe, "circle");
       b.setAttribute("r", "2.4"), b.setAttribute("class", "fdPellet"), b.style.offsetPath = 'path("' + Ie + '")', i.appendChild(b), A++, b.animate([{ offsetDistance: "0%" }, { offsetDistance: "100%" }], { duration: 850, delay: C * 170, easing: "cubic-bezier(.4,0,.8,1)", fill: "forwards" }).finished.then(() => {
         if (b.isConnected)
           return b.style.offsetPath = 'path("' + Pe + '")', e.classList.add("eating"), e.classList.remove("hungry"), J(), b.animate([{ offsetDistance: "0%" }, { offsetDistance: "45%", offset: 0.4 }, { offsetDistance: "100%", opacity: 0.15 }], { duration: 1200, delay: 700 + C * 140, easing: ne, fill: "forwards" }).finished;
       }).then(() => {
-        b.remove(), A = Math.max(0, A - 1), z(u + ((h.fullness > u ? h.fullness : 1) - u) * ((d - A) / d)), A || (e.classList.remove("served"), M({}));
+        b.remove(), A = Math.max(0, A - 1), z(p + ((h.fullness > p ? h.fullness : 1) - p) * ((c - A) / c)), A || (e.classList.remove("served"), M({}));
       }).catch(() => {
         b.remove(), A = Math.max(0, A - 1);
       });
@@ -191,11 +191,11 @@ function be({ onFeed: s } = {}) {
   }
   function N() {
     var g;
-    T == null || T.disconnect(), f.forEach(clearTimeout), f.clear(), (g = e.getAnimations) == null || g.call(e, { subtree: !0 }).forEach((d) => d.cancel()), e.remove();
+    T == null || T.disconnect(), u.forEach(clearTimeout), u.clear(), (g = e.getAnimations) == null || g.call(e, { subtree: !0 }).forEach((c) => c.cancel()), e.remove();
   }
   return M({}), { el: e, update: M, feed: G, destroy: N };
 }
-const Ke = "0.4.2", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "").replace(/[&<>"']/g, (e) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[e]), ie = (s) => {
+const Ke = "0.4.3", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "").replace(/[&<>"']/g, (e) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[e]), ie = (s) => {
   const e = String(s ?? "").replace(/_/g, " ");
   return e.charAt(0).toUpperCase() + e.slice(1);
 }, P = (s) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + s + '"/></svg>', O = {
@@ -231,27 +231,27 @@ const Ke = "0.4.2", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "")
   return /^button\..*feed/.test(s) && !/feeding/.test(s) || s.startsWith("select.") && (/_feed$/.test(s) || (((a = (t = e[s]) == null ? void 0 : t.attributes) == null ? void 0 : a.options) || []).includes("START"));
 }, Xe = { source: [/feeding_source/, "sensor"], size: [/feeding_size/, "sensor"], portions: [/portions_per_day|portions_dispensed/, "sensor"], weight: [/weight_per_day|weight_dispensed/, "sensor"], mode: [/mode/, "select"], serving: [/serving_size/, "number"], gram: [/portion_weight/, "number"], error: [/error/, "binary_sensor"], lock: [/child_lock/, "switch"], led: [/led|indicator/, "switch"] };
 function We(s, e) {
-  var r;
-  const t = (s == null ? void 0 : s.entities) || {}, a = (s == null ? void 0 : s.states) || {}, i = e.device || e.entity && ((r = t[e.entity]) == null ? void 0 : r.device_id);
+  var n;
+  const t = (s == null ? void 0 : s.entities) || {}, a = (s == null ? void 0 : s.states) || {}, i = e.device || e.entity && ((n = t[e.entity]) == null ? void 0 : n.device_id);
   if (i) {
-    const o = Object.keys(t).filter((l) => t[l].device_id === i && a[l]);
+    const o = Object.keys(t).filter((d) => t[d].device_id === i && a[d]);
     if (o.length) return o;
   }
   if (!e.entity) return [];
-  const n = e.entity.slice(e.entity.indexOf(".") + 1).replace(/_?feed$/, "");
-  return Object.keys(a).filter((o) => o.slice(o.indexOf(".") + 1).startsWith(n));
+  const r = e.entity.slice(e.entity.indexOf(".") + 1).replace(/_?feed$/, "");
+  return Object.keys(a).filter((o) => o.slice(o.indexOf(".") + 1).startsWith(r));
 }
 function Ve(s, e) {
-  var r, o;
-  const t = We(s, e), a = (s == null ? void 0 : s.states) || {}, i = (e.entity && a[e.entity] && ue(e.entity, a) ? e.entity : null) || t.find((l) => ue(l, a)) || null, n = { key: i, device: e.device || i && ((o = (r = s == null ? void 0 : s.entities) == null ? void 0 : r[i]) == null ? void 0 : o.device_id) || null };
-  for (const [l, [p, c]] of Object.entries(Xe)) n[l] = t.find((m) => m.startsWith(c + ".") && m !== i && p.test(m.slice(m.indexOf(".") + 1))) || null;
-  return n;
+  var n, o;
+  const t = We(s, e), a = (s == null ? void 0 : s.states) || {}, i = (e.entity && a[e.entity] && ue(e.entity, a) ? e.entity : null) || t.find((d) => ue(d, a)) || null, r = { key: i, device: e.device || i && ((o = (n = s == null ? void 0 : s.entities) == null ? void 0 : n[i]) == null ? void 0 : o.device_id) || null };
+  for (const [d, [l, m]] of Object.entries(Xe)) r[d] = t.find((f) => f.startsWith(m + ".") && f !== i && l.test(f.slice(f.indexOf(".") + 1))) || null;
+  return r;
 }
 const Ue = { mon: 1, tue: 2, wed: 4, thu: 8, fri: 16, sat: 32, sun: 64 }, qe = (s) => s === "everyday" ? 127 : s === "workdays" ? 31 : s === "weekend" ? 96 : String(s || "").split("-").reduce((e, t) => e | (Ue[t] || 0), 0) || 127, Ae = (s) => (s & 255).toString(16).padStart(2, "0");
 function _e(s) {
   const e = s.map((a) => {
-    const [i, n] = a.time.split(":").map(Number);
-    return [qe(a.days), i, n, a.size, 0].map(Ae).join("");
+    const [i, r] = a.time.split(":").map(Number);
+    return [qe(a.days), i, r, a.size, 0].map(Ae).join("");
   }).join(","), t = [...new TextEncoder().encode(e), 0];
   return [0, 2, Math.floor(Math.random() * 256), 8, 0, 8, 200, t.length, ...t].map(Ae).join("");
 }
@@ -263,8 +263,8 @@ function tt() {
 }
 class at extends HTMLElement {
   static getStubConfig(e) {
-    var i, n;
-    const t = et(e)[0], a = t && ((n = (i = e.entities) == null ? void 0 : i[t]) == null ? void 0 : n.device_id);
+    var i, r;
+    const t = et(e)[0], a = t && ((r = (i = e.entities) == null ? void 0 : i[t]) == null ? void 0 : r.device_id);
     return a ? { device: a } : { entity: t || "button.feeder_feed" };
   }
   static getConfigElement() {
@@ -411,7 +411,7 @@ class at extends HTMLElement {
     const e = this._mealsSorted(), t = /* @__PURE__ */ new Date();
     for (let a = 0; a < 8; a++) for (const i of e) {
       if (!Ee(i.days, (t.getDay() + a) % 7)) continue;
-      const [n, r] = i.time.split(":").map(Number), o = new Date(t.getFullYear(), t.getMonth(), t.getDate() + a, n, r);
+      const [r, n] = i.time.split(":").map(Number), o = new Date(t.getFullYear(), t.getMonth(), t.getDate() + a, r, n);
       if (o > t) return { ...i, at: +o, inDays: a };
     }
     return null;
@@ -425,10 +425,10 @@ class at extends HTMLElement {
     const e = this._f();
     if (e.error && this._st(e.error).state === "on") return { kind: "error", text: "Feeder error" };
     const t = Date.now(), a = this._lastFed() || 0, i = /* @__PURE__ */ new Date();
-    for (const n of [0, 1]) for (const r of this._mealsSorted()) {
-      if (!Ee(r.days, (i.getDay() + 7 - n) % 7)) continue;
-      const [o, l] = r.time.split(":").map(Number), p = new Date(i.getFullYear(), i.getMonth(), i.getDate() - n, o, l).getTime();
-      if (t - p > 20 * 6e4 && t - p < 12 * 36e5 && a < p) return { kind: "missed", text: "Missed the " + r.time + " meal" };
+    for (const r of [0, 1]) for (const n of this._mealsSorted()) {
+      if (!Ee(n.days, (i.getDay() + 7 - r) % 7)) continue;
+      const [o, d] = n.time.split(":").map(Number), l = new Date(i.getFullYear(), i.getMonth(), i.getDate() - r, o, d).getTime();
+      if (t - l > 20 * 6e4 && t - l < 12 * 36e5 && a < l) return { kind: "missed", text: "Missed the " + n.time + " meal" };
     }
     return null;
   }
@@ -443,7 +443,7 @@ class at extends HTMLElement {
     if (this._feedSeen = e, t === void 0 || e == null || e === t || Date.now() - e > 6e4) return;
     this._feedingAt = Date.now();
     const a = this._f();
-    this._log().some((n) => Math.abs(n.at - e) < 5e3) || this._setPrefs({ log: [...this._p.log || [], { at: e, portions: Math.round(this._num(a.size, this._serving().n)), by: ((i = this._st(a.source)) == null ? void 0 : i.state) || "button" }].slice(-60) }), this._arts.forEach((n) => n.feed(this._serving().n)), setTimeout(() => this._render(), we + 50);
+    this._log().some((r) => Math.abs(r.at - e) < 5e3) || this._setPrefs({ log: [...this._p.log || [], { at: e, portions: Math.round(this._num(a.size, this._serving().n)), by: ((i = this._st(a.source)) == null ? void 0 : i.state) || "button" }].slice(-60) }), this._arts.forEach((r) => r.feed(this._serving().n)), setTimeout(() => this._render(), we + 50);
   }
   /* ------------------------------------------------------------------ doing things */
   _call(e, t, a) {
@@ -461,20 +461,20 @@ class at extends HTMLElement {
   // the meal times go to the device over MQTT (Zigbee2MQTT's schedule is write-only), at zigbee2mqtt/<device name>/set
   // unless Settings or the card's config name another topic
   _pushMeals(e) {
-    const t = [...e].sort((c, m) => c.time.localeCompare(m.time));
+    const t = [...e].sort((d, l) => d.time.localeCompare(l.time));
     this._setPrefs({ meals: t });
-    const a = t.map((c) => {
-      const [m, Q] = c.time.split(":").map(Number);
-      return { days: c.days, hour: m, minute: Q, size: c.size };
-    }), i = this._dev(), n = this._p.topic || this._config.topic || "zigbee2mqtt/" + ((i == null ? void 0 : i.name_by_user) || (i == null ? void 0 : i.name) || this._name()) + "/set", r = this._scheduleWay(), o = r === "mqtt" ? this._hass.callService("mqtt", "publish", { topic: n, payload: JSON.stringify({ schedule: a }) }) : r === "zha" ? this._hass.callService("zha", "set_zigbee_cluster_attribute", { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 64704, cluster_type: "in", attribute: 65521, value: _e(t), manufacturer: 4447 }) : null;
-    o && (this._wrote = { at: Date.now(), way: r, pending: !0 }, Promise.resolve(o).then(() => {
-      this._wrote = { at: Date.now(), way: r, ok: !0 };
-    }, (c) => {
-      var m;
-      console.warn("homecore-feeder-card: schedule not written", c), this._wrote = { at: Date.now(), way: r, ok: !1, error: (c == null ? void 0 : c.message) || ((m = c == null ? void 0 : c.body) == null ? void 0 : m.message) || String(c) };
-    }).then(() => this._render(!0)));
-    const l = this._f(), p = l.mode && (this._attr(l.mode).options || []).find((c) => /^schedule$/i.test(c));
-    r && p && !/^schedule$/i.test(this._st(l.mode).state) && this._call("select", "select_option", { entity_id: l.mode, option: p }), this._render(!0);
+    const a = t.map((d) => {
+      const [l, m] = d.time.split(":").map(Number);
+      return { days: d.days, hour: l, minute: m, size: d.size };
+    }), i = this._dev(), r = this._p.topic || this._config.topic || "zigbee2mqtt/" + ((i == null ? void 0 : i.name_by_user) || (i == null ? void 0 : i.name) || this._name()) + "/set", n = this._scheduleWay(), o = n === "mqtt" ? this._hass.callService("mqtt", "publish", { topic: r, payload: JSON.stringify({ schedule: a }) }) : n === "zha" ? this._hass.callService("zha", "set_zigbee_cluster_attribute", { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 64704, cluster_type: "in", attribute: 65521, value: _e(t), manufacturer: 4447 }) : null;
+    o && (this._wrote = { at: Date.now(), way: n, pending: !0 }, Promise.resolve(o).then(() => {
+      this._wrote = { at: Date.now(), way: n, ok: !0 };
+      const d = this._f(), l = d.mode && (this._attr(d.mode).options || []).find((m) => /^schedule$/i.test(m));
+      l && !/^schedule$/i.test(this._st(d.mode).state) && this._call("select", "select_option", { entity_id: d.mode, option: l });
+    }, (d) => {
+      var l;
+      console.warn("homecore-feeder-card: schedule not written", d), this._wrote = { at: Date.now(), way: n, ok: !1, error: (d == null ? void 0 : d.message) || ((l = d == null ? void 0 : d.body) == null ? void 0 : l.message) || String(d) };
+    }).then(() => this._render(!0))), this._render(!0);
   }
   // how meal times reach the feeder: over MQTT on Zigbee2MQTT, as a raw attribute on ZHA, not at all elsewhere.
   // With no registry to tell, a set topic means MQTT
@@ -496,11 +496,11 @@ class at extends HTMLElement {
     if (!t) return;
     const a = URL.createObjectURL(t);
     try {
-      const i = await new Promise((o, l) => {
-        const p = new Image();
-        p.onload = () => o(p), p.onerror = l, p.src = a;
-      }), n = Math.min(1, 480 / i.naturalHeight), r = document.createElement("canvas");
-      r.width = Math.max(1, Math.round(i.naturalWidth * n)), r.height = Math.max(1, Math.round(i.naturalHeight * n)), r.getContext("2d").drawImage(i, 0, 0, r.width, r.height), this._setPrefs({ photos: { ...this._p.photos || {}, [e]: r.toDataURL("image/png") } }), this._render(!0);
+      const i = await new Promise((o, d) => {
+        const l = new Image();
+        l.onload = () => o(l), l.onerror = d, l.src = a;
+      }), r = Math.min(1, 480 / i.naturalHeight), n = document.createElement("canvas");
+      n.width = Math.max(1, Math.round(i.naturalWidth * r)), n.height = Math.max(1, Math.round(i.naturalHeight * r)), n.getContext("2d").drawImage(i, 0, 0, n.width, n.height), this._setPrefs({ photos: { ...this._p.photos || {}, [e]: n.toDataURL("image/png") } }), this._render(!0);
     } catch {
     } finally {
       URL.revokeObjectURL(a);
@@ -510,7 +510,7 @@ class at extends HTMLElement {
   _init() {
     tt(), this._states = this._hass.states, this._prefs = {}, this._arts = /* @__PURE__ */ new Map(), this._page = 0;
     const e = this._root = this.shadowRoot || this.attachShadow({ mode: "open" });
-    e.innerHTML = "<style>" + ze + '</style><section class="card"><header class="head"><button class="iconBtn" type="button" data-open="0" aria-label="More"></button><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-open="0" aria-label="More">' + O.more + '</button></header><div class="space"></div><div class="controls"></div></section><dialog class="sheet"><div class="sheetBox"><div class="sheetHead"><div class="iconBtn" aria-hidden="true">' + O.cat + '</div><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-close aria-label="Close">' + O.close + '</button></div><div class="pages" data-pages>' + oe.map(([i], n) => '<section class="page" aria-label="' + i + '">' + (n === 0 ? '<div class="space pop"></div>' : "") + '<div class="ctl" data-ctl="' + n + '"></div></section>').join("") + '</div><div class="pill" role="tablist" aria-label="Pages"><div class="mark" aria-hidden="true"></div>' + oe.map(([i, n], r) => '<button type="button" role="tab" data-page="' + r + '" aria-label="' + i + '" title="' + i + '" aria-selected="' + (r === 0) + '">' + n + "</button>").join("") + "</div></div></dialog>", this._el = {
+    e.innerHTML = "<style>" + ze + '</style><section class="card"><header class="head"><button class="iconBtn" type="button" data-open="0" aria-label="More"></button><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-open="0" aria-label="More">' + O.more + '</button></header><div class="space"></div><div class="controls"></div></section><dialog class="sheet"><div class="sheetBox"><div class="sheetHead"><div class="iconBtn" aria-hidden="true">' + O.cat + '</div><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-close aria-label="Close">' + O.close + '</button></div><div class="pages" data-pages>' + oe.map(([i], r) => '<section class="page" aria-label="' + i + '">' + (r === 0 ? '<div class="space pop"></div>' : "") + '<div class="ctl" data-ctl="' + r + '"></div></section>').join("") + '</div><div class="pill" role="tablist" aria-label="Pages"><div class="mark" aria-hidden="true"></div>' + oe.map(([i, r], n) => '<button type="button" role="tab" data-page="' + n + '" aria-label="' + i + '" title="' + i + '" aria-selected="' + (n === 0) + '">' + r + "</button>").join("") + "</div></div></dialog>", this._el = {
       card: e.querySelector(".card"),
       icon: e.querySelector(".head .iconBtn"),
       name: e.querySelector(".head .name"),
@@ -532,37 +532,37 @@ class at extends HTMLElement {
   }
   _wire() {
     const { sheet: e, track: t } = this._el;
-    this._root.addEventListener("click", (r) => {
-      const o = r.target.closest("[data-open]");
+    this._root.addEventListener("click", (n) => {
+      const o = n.target.closest("[data-open]");
       if (o) {
         this._open(Number(o.dataset.open));
         return;
       }
-      if (r.target.closest("[data-close]")) {
+      if (n.target.closest("[data-close]")) {
         e.close();
         return;
       }
-      const l = r.target.closest("[data-page]");
+      const d = n.target.closest("[data-page]");
+      if (d) {
+        this._go(Number(d.dataset.page));
+        return;
+      }
+      const l = n.target.closest("[data-serving]");
       if (l) {
-        this._go(Number(l.dataset.page));
+        this._setServing(Number(l.dataset.serving));
         return;
       }
-      const p = r.target.closest("[data-serving]");
-      if (p) {
-        this._setServing(Number(p.dataset.serving));
-        return;
-      }
-      const c = r.target.closest("[data-act]");
-      if (c) {
-        const [v, k, f, y] = c.dataset.act.split("|");
-        this._call(v, k, { entity_id: f, ...y ? JSON.parse(y) : {} });
-        return;
-      }
-      const m = r.target.closest("[data-meal]");
+      const m = n.target.closest("[data-act]");
       if (m) {
-        const [v, k, f] = m.dataset.meal.split("|"), y = this._meals().map((h) => ({ ...h }));
+        const [v, Q, u, y] = m.dataset.act.split("|");
+        this._call(v, Q, { entity_id: u, ...y ? JSON.parse(y) : {} });
+        return;
+      }
+      const f = n.target.closest("[data-meal]");
+      if (f) {
+        const [v, Q, u] = f.dataset.meal.split("|"), y = this._meals().map((h) => ({ ...h }));
         if (v === "edit") {
-          this._mealEdit = Number(k), this._mealAsk = null, this._renderSheet();
+          this._mealEdit = Number(Q), this._mealAsk = null, this._renderSheet();
           return;
         }
         if (v === "done" || v === "keep") {
@@ -570,61 +570,61 @@ class at extends HTMLElement {
           return;
         }
         if (v === "ask") {
-          this._mealAsk = Number(k), this._mealEdit = null, this._renderSheet();
+          this._mealAsk = Number(Q), this._mealEdit = null, this._renderSheet();
           return;
         }
         if (v === "add") {
           const h = y.length ? "18:00" : "07:00";
           y.push({ time: h, size: this._serving().n, days: "everyday" }), this._mealEdit = y.filter((X) => X.time < h).length, this._mealAsk = null;
         } else if (v === "del")
-          y.splice(Number(k), 1), this._mealEdit = null, this._mealAsk = null;
+          y.splice(Number(Q), 1), this._mealEdit = null, this._mealAsk = null;
         else if (v === "size") {
-          if (!y[Number(k)]) return;
-          y[Number(k)].size = Math.max(1, Math.min(10, Number(f)));
+          if (!y[Number(Q)]) return;
+          y[Number(Q)].size = Math.max(1, Math.min(10, Number(u)));
         }
         this._pushMeals(y);
         return;
       }
-      const Q = r.target.closest("[data-photo-remove]");
-      if (Q) {
+      const j = n.target.closest("[data-photo-remove]");
+      if (j) {
         const v = { ...this._p.photos || {} };
-        delete v[Q.dataset.photoRemove], this._setPrefs({ photos: v }), this._render(!0);
+        delete v[j.dataset.photoRemove], this._setPrefs({ photos: v }), this._render(!0);
       }
-    }), e.addEventListener("click", (r) => {
-      r.target === e && e.close();
+    }), e.addEventListener("click", (n) => {
+      n.target === e && e.close();
     }), e.addEventListener("close", () => {
       this._mealEdit = null, this._mealAsk = null, this._render();
     });
     let a = 0, i = null;
-    const n = () => {
+    const r = () => {
       clearTimeout(a), a = 0;
     };
-    t.addEventListener("pointerdown", (r) => {
-      const o = r.target.closest("[data-meal-hold]");
-      !o || r.target.closest("button") || (i = Number(o.dataset.mealHold), a = setTimeout(() => {
-        var l;
+    t.addEventListener("pointerdown", (n) => {
+      const o = n.target.closest("[data-meal-hold]");
+      !o || n.target.closest("button") || (i = Number(o.dataset.mealHold), a = setTimeout(() => {
+        var d;
         a = 0, this._mealAsk = i, this._mealEdit = null, this._renderSheet();
         try {
-          (l = navigator.vibrate) == null || l.call(navigator, 10);
+          (d = navigator.vibrate) == null || d.call(navigator, 10);
         } catch {
         }
       }, 550));
-    }), ["pointerup", "pointercancel", "pointerleave"].forEach((r) => t.addEventListener(r, n)), t.addEventListener("pointermove", (r) => {
-      a && r.target.closest("[data-meal-hold]") == null && n();
-    }), t.addEventListener("contextmenu", (r) => {
-      r.target.closest("[data-meal-hold]") && r.preventDefault();
+    }), ["pointerup", "pointercancel", "pointerleave"].forEach((n) => t.addEventListener(n, r)), t.addEventListener("pointermove", (n) => {
+      a && n.target.closest("[data-meal-hold]") == null && r();
+    }), t.addEventListener("contextmenu", (n) => {
+      n.target.closest("[data-meal-hold]") && n.preventDefault();
     }), t.addEventListener("scroll", () => {
       clearTimeout(this._scrollTimer), this._scrollTimer = setTimeout(() => {
-        const r = Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
-        r !== this._page && (this._page = r, this._markPage());
+        const n = Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
+        n !== this._page && (this._page = n, this._markPage());
       }, 80);
-    }, { passive: !0 }), t.addEventListener("change", (r) => {
-      var l;
-      const o = r.target;
+    }, { passive: !0 }), t.addEventListener("change", (n) => {
+      var d;
+      const o = n.target;
       if (o.dataset.feedTime != null && /^\d\d:\d\d$/.test(o.value)) {
-        const p = this._meals().filter((c, m) => m !== Number(o.dataset.feedTime));
-        this._mealEdit = p.filter((c) => c.time < o.value).length, this._setMeal(Number(o.dataset.feedTime), { time: o.value });
-      } else o.dataset.feedDaysOf != null ? this._setMeal(Number(o.dataset.feedDaysOf), { days: o.value }) : o.hasAttribute("data-feed-pet") ? (this._setPrefs({ pet: o.value.trim() || void 0 }), this._render(!0)) : o.hasAttribute("data-feed-topic") ? this._setPrefs({ topic: o.value.trim() || void 0 }) : o.dataset.photo && this._takePhoto(o.dataset.photo, (l = o.files) == null ? void 0 : l[0]);
+        const l = this._meals().filter((m, f) => f !== Number(o.dataset.feedTime));
+        this._mealEdit = l.filter((m) => m.time < o.value).length, this._setMeal(Number(o.dataset.feedTime), { time: o.value });
+      } else o.dataset.feedDaysOf != null ? this._setMeal(Number(o.dataset.feedDaysOf), { days: o.value }) : o.hasAttribute("data-feed-pet") ? (this._setPrefs({ pet: o.value.trim() || void 0 }), this._render(!0)) : o.hasAttribute("data-feed-topic") ? this._setPrefs({ topic: o.value.trim() || void 0 }) : o.dataset.photo && this._takePhoto(o.dataset.photo, (d = o.files) == null ? void 0 : d[0]);
     });
   }
   _open(e) {
@@ -644,12 +644,12 @@ class at extends HTMLElement {
   // the pill's mark springs from the last tab to this one, as HomeCore's tabs do; drawn fresh, it is just put there
   _markPage(e = !0) {
     const { pill: t, mark: a } = this._el, i = t.querySelectorAll("[data-page]");
-    i.forEach((r) => {
-      const o = Number(r.dataset.page) === this._page;
-      r.setAttribute("aria-selected", String(o)), r.tabIndex = o ? 0 : -1;
+    i.forEach((n) => {
+      const o = Number(n.dataset.page) === this._page;
+      n.setAttribute("aria-selected", String(o)), n.tabIndex = o ? 0 : -1;
     });
-    const n = i[this._page];
-    n && (a.style.transition = e ? "" : "none", a.style.width = n.offsetWidth + "px", a.style.transform = "translateX(" + (n.offsetLeft - 4) + "px)", e || requestAnimationFrame(() => {
+    const r = i[this._page];
+    r && (a.style.transition = e ? "" : "none", a.style.width = r.offsetWidth + "px", a.style.transform = "translateX(" + (r.offsetLeft - 4) + "px)", e || requestAnimationFrame(() => {
       a.style.transition = "";
     }));
   }
@@ -663,60 +663,60 @@ class at extends HTMLElement {
       this._el.name.textContent = this._name(), this._el.meta.textContent = this._config.device ? "No Feed control found on this device" : "Entity not found: " + this._config.entity;
       return;
     }
-    const { card: t, name: a, meta: i, controls: n } = this._el, r = this._f(), { n: o, g: l } = this._serving(), p = this._nextText();
-    a.textContent = this._name(), i.textContent = this._line(), t.classList.toggle("alert", !!this._alert()), this._arts.forEach((m) => m.update(this._view()));
-    const c = (r.serving ? '<div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (o - 1) + '" aria-label="Fewer portions"' + (o <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + o + " × " + l + ' g</output><button type="button" data-serving="' + (o + 1) + '" aria-label="More portions"' + (o >= 10 ? " disabled" : "") + ">" + O.plus + "</button></div>" : "") + '<button class="next" type="button" data-open="1" aria-label="' + x(p.label + ": " + p.text) + '. Scheduler"><span class="nextIcon">' + O.clock + '</span><span class="nextWords"><span class="nextLabel">' + x(p.label) + '</span><span class="nextText">' + x(p.text) + "</span></span>" + O.chevron + "</button>";
-    n.innerHTML !== c && (n.innerHTML = c), this._el.sheet.open && (e || !this._el.track.querySelector(":focus")) && this._renderSheet();
+    const { card: t, name: a, meta: i, controls: r } = this._el, n = this._f(), { n: o, g: d } = this._serving(), l = this._nextText();
+    a.textContent = this._name(), i.textContent = this._line(), t.classList.toggle("alert", !!this._alert()), this._arts.forEach((f) => f.update(this._view()));
+    const m = (n.serving ? '<div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (o - 1) + '" aria-label="Fewer portions"' + (o <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + o + " × " + d + ' g</output><button type="button" data-serving="' + (o + 1) + '" aria-label="More portions"' + (o >= 10 ? " disabled" : "") + ">" + O.plus + "</button></div>" : "") + '<button class="next" type="button" data-open="1" aria-label="' + x(l.label + ": " + l.text) + '. Scheduler"><span class="nextIcon">' + O.clock + '</span><span class="nextWords"><span class="nextLabel">' + x(l.label) + '</span><span class="nextText">' + x(l.text) + "</span></span>" + O.chevron + "</button>";
+    r.innerHTML !== m && (r.innerHTML = m), this._el.sheet.open && (e || !this._el.track.querySelector(":focus")) && this._renderSheet();
   }
   _renderSheet() {
     var A, K, U, H, ee, T;
-    const { sName: e, sMeta: t, ctls: a } = this._el, [i, n, r, o] = a;
+    const { sName: e, sMeta: t, ctls: a } = this._el, [i, r, n, o] = a;
     e.textContent = this._name(), t.textContent = this._line();
-    const l = this._f(), p = this._pet(), { n: c, g: m } = this._serving(), Q = (E, J) => '<div class="field"><div class="label">' + x(E) + '</div><div class="seg" role="group" aria-label="' + x(E) + '">' + J.map((z) => '<button type="button" data-act="' + x(z.act) + '" aria-pressed="' + z.pressed + '">' + x(z.label) + "</button>").join("") + "</div></div>", v = (E, J, z, M) => [E, J, z, ""].join("|"), k = (E, J) => E && Q(J, [{ label: "Off", act: v("switch", "turn_off", E), pressed: this._st(E).state !== "on" }, { label: "On", act: v("switch", "turn_on", E), pressed: this._st(E).state === "on" }]), f = this._nextText(), y = this._alert(), h = l.serving ? '<div class="field"><div class="label">Serving</div><div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (c - 1) + '" aria-label="Fewer portions"' + (c <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + c + " × " + m + ' g</output><button type="button" data-serving="' + (c + 1) + '" aria-label="More portions"' + (c >= 10 ? " disabled" : "") + ">" + O.plus + "</button></div></div>" : "", X = y ? '<div class="note bad" role="status">' + x(y.kind === "missed" ? p + " missed the " + y.text.slice(11) + ". Tap " + p + " to feed." : "The feeder reports an error. Check it has food and nothing is stuck.") + "</div>" : "";
-    i.innerHTML = X + h + '<button class="next" type="button" data-page="1" aria-label="' + x(f.label + ": " + f.text) + '. Meal times"><span class="nextIcon">' + O.clock + '</span><span class="nextWords"><span class="nextLabel">' + x(f.label) + '</span><span class="nextText">' + x(f.text) + "</span></span>" + O.chevron + "</button>";
+    const d = this._f(), l = this._pet(), { n: m, g: f } = this._serving(), j = (E, J) => '<div class="field"><div class="label">' + x(E) + '</div><div class="seg" role="group" aria-label="' + x(E) + '">' + J.map((z) => '<button type="button" data-act="' + x(z.act) + '" aria-pressed="' + z.pressed + '">' + x(z.label) + "</button>").join("") + "</div></div>", v = (E, J, z, M) => [E, J, z, ""].join("|"), Q = (E, J) => E && j(J, [{ label: "Off", act: v("switch", "turn_off", E), pressed: this._st(E).state !== "on" }, { label: "On", act: v("switch", "turn_on", E), pressed: this._st(E).state === "on" }]), u = this._nextText(), y = this._alert(), h = d.serving ? '<div class="field"><div class="label">Serving</div><div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (m - 1) + '" aria-label="Fewer portions"' + (m <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + m + " × " + f + ' g</output><button type="button" data-serving="' + (m + 1) + '" aria-label="More portions"' + (m >= 10 ? " disabled" : "") + ">" + O.plus + "</button></div></div>" : "", X = y ? '<div class="note bad" role="status">' + x(y.kind === "missed" ? l + " missed the " + y.text.slice(11) + ". Tap " + l + " to feed." : "The feeder reports an error. Check it has food and nothing is stuck.") + "</div>" : "";
+    i.innerHTML = X + h + '<button class="next" type="button" data-page="1" aria-label="' + x(u.label + ": " + u.text) + '. Meal times"><span class="nextIcon">' + O.clock + '</span><span class="nextWords"><span class="nextLabel">' + x(u.label) + '</span><span class="nextText">' + x(u.text) + "</span></span>" + O.chevron + "</button>";
     {
-      const E = this._mealsSorted(), J = (d) => ce[d] || ie(d), z = (d, u) => '<div class="meal" role="group" aria-label="Meal ' + (u + 1) + '"><div class="mealTop"><input class="time" type="time" value="' + x(d.time) + '" data-feed-time="' + u + '" aria-label="Meal ' + (u + 1) + ' time"><select class="days" data-feed-days-of="' + u + '" aria-label="Meal ' + (u + 1) + ' days">' + Object.entries(ce).map(([C, b]) => '<option value="' + C + '"' + (d.days === C ? " selected" : "") + ">" + b + "</option>").join("") + (ce[d.days] ? "" : '<option value="' + x(d.days) + '" selected>' + x(ie(d.days)) + "</option>") + '</select></div><div class="step" role="group" aria-label="Meal ' + (u + 1) + ' portions"><button type="button" data-meal="size|' + u + "|" + (d.size - 1) + '" aria-label="Fewer portions"' + (d.size <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + d.size + " × " + m + ' g</output><button type="button" data-meal="size|' + u + "|" + (d.size + 1) + '" aria-label="More portions"' + (d.size >= 10 ? " disabled" : "") + ">" + O.plus + '</button></div><div class="mealActs"><button class="danger" type="button" data-meal="ask|' + u + '">Remove</button><button type="button" data-meal="done">Done</button></div></div>', M = (d, u) => '<div class="meal mealAsk" role="group" aria-label="Remove meal ' + (u + 1) + '"><div class="mealWords"><div class="mealTime">' + x(d.time) + '</div><div class="mealMeta">Remove this meal?</div></div><div class="mealActs"><button type="button" data-meal="keep">Keep</button><button class="danger" type="button" data-meal="del|' + u + '">Remove</button></div></div>', G = (d, u) => this._mealEdit === u ? z(d, u) : this._mealAsk === u ? M(d, u) : '<div class="mealRow" data-meal-hold="' + u + '" role="group" aria-label="Meal ' + (u + 1) + ', hold to remove"><div class="mealWords"><div class="mealTime">' + x(d.time) + '</div><div class="mealMeta">' + x(J(d.days) + " · " + $(d.size) + " · " + d.size * m + " g") + '</div></div><button class="mealEdit" type="button" data-meal="edit|' + u + '" aria-label="Edit meal ' + (u + 1) + '">' + O.pencil + "</button></div>", N = E.reduce((d, u) => d + u.size, 0), g = E.length ? "On the schedule " + p + " gets " + (E.every((d) => d.days === "everyday") ? "" : "up to ") + $(N) + " a day, " + N * m + " g." : "No meal times yet: " + p + " is fed by hand until you add one.";
-      n.innerHTML = he(1) + E.map(G).join("") + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + O.plus + "</button>" + (this._wrote ? '<div class="note' + (this._wrote.ok === !1 ? " bad" : "") + '" role="status">' + x(this._wrote.pending ? "Sending the schedule to the feeder…" : this._wrote.ok ? "Schedule sent to the feeder at " + Me(this._wrote.at) + (this._wrote.way === "zha" ? " over ZHA." : " over MQTT.") : "The feeder did not take the schedule: " + this._wrote.error) + "</div>" : "") + '<div class="note">' + x(g) + (this._scheduleWay() ? "" : " These meal times stay in the card as reminders (a missed meal shows as an alert); over " + x({ zha: "ZHA", mqtt: "Zigbee2MQTT", matter: "Matter", aqara: "Aqara" }[(U = (K = (A = this._hass) == null ? void 0 : A.entities) == null ? void 0 : K[this.key]) == null ? void 0 : U.platform] || ie(((T = (ee = (H = this._hass) == null ? void 0 : H.entities) == null ? void 0 : ee[this.key]) == null ? void 0 : T.platform) || "this integration")) + " the feeder's own schedule is not set from here.") + "</div>";
+      const E = this._mealsSorted(), J = (c) => ce[c] || ie(c), z = (c, p) => '<div class="meal" role="group" aria-label="Meal ' + (p + 1) + '"><div class="mealTop"><input class="time" type="time" value="' + x(c.time) + '" data-feed-time="' + p + '" aria-label="Meal ' + (p + 1) + ' time"><select class="days" data-feed-days-of="' + p + '" aria-label="Meal ' + (p + 1) + ' days">' + Object.entries(ce).map(([C, b]) => '<option value="' + C + '"' + (c.days === C ? " selected" : "") + ">" + b + "</option>").join("") + (ce[c.days] ? "" : '<option value="' + x(c.days) + '" selected>' + x(ie(c.days)) + "</option>") + '</select></div><div class="step" role="group" aria-label="Meal ' + (p + 1) + ' portions"><button type="button" data-meal="size|' + p + "|" + (c.size - 1) + '" aria-label="Fewer portions"' + (c.size <= 1 ? " disabled" : "") + ">" + O.minus + "</button><output>" + c.size + " × " + f + ' g</output><button type="button" data-meal="size|' + p + "|" + (c.size + 1) + '" aria-label="More portions"' + (c.size >= 10 ? " disabled" : "") + ">" + O.plus + '</button></div><div class="mealActs"><button class="danger" type="button" data-meal="ask|' + p + '">Remove</button><button type="button" data-meal="done">Done</button></div></div>', M = (c, p) => '<div class="meal mealAsk" role="group" aria-label="Remove meal ' + (p + 1) + '"><div class="mealWords"><div class="mealTime">' + x(c.time) + '</div><div class="mealMeta">Remove this meal?</div></div><div class="mealActs"><button type="button" data-meal="keep">Keep</button><button class="danger" type="button" data-meal="del|' + p + '">Remove</button></div></div>', G = (c, p) => this._mealEdit === p ? z(c, p) : this._mealAsk === p ? M(c, p) : '<div class="mealRow" data-meal-hold="' + p + '" role="group" aria-label="Meal ' + (p + 1) + ', hold to remove"><div class="mealWords"><div class="mealTime">' + x(c.time) + '</div><div class="mealMeta">' + x(J(c.days) + " · " + $(c.size) + " · " + c.size * f + " g") + '</div></div><button class="mealEdit" type="button" data-meal="edit|' + p + '" aria-label="Edit meal ' + (p + 1) + '">' + O.pencil + "</button></div>", N = E.reduce((c, p) => c + p.size, 0), g = E.length ? "On the schedule " + l + " gets " + (E.every((c) => c.days === "everyday") ? "" : "up to ") + $(N) + " a day, " + N * f + " g." : "No meal times yet: " + l + " is fed by hand until you add one.";
+      r.innerHTML = he(1) + E.map(G).join("") + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + O.plus + "</button>" + (this._wrote ? '<div class="note' + (this._wrote.ok === !1 ? " bad" : "") + '" role="status">' + x(this._wrote.pending ? "Sending the schedule to the feeder…" : this._wrote.ok ? "Schedule sent to the feeder at " + Me(this._wrote.at) + (this._wrote.way === "zha" ? " over ZHA." : " over MQTT.") : "The feeder did not take the schedule: " + this._wrote.error) + "</div>" : "") + '<div class="note">' + x(g) + (this._scheduleWay() ? "" : " These meal times stay in the card as reminders (a missed meal shows as an alert); over " + x({ zha: "ZHA", mqtt: "Zigbee2MQTT", matter: "Matter", aqara: "Aqara" }[(U = (K = (A = this._hass) == null ? void 0 : A.entities) == null ? void 0 : K[this.key]) == null ? void 0 : U.platform] || ie(((T = (ee = (H = this._hass) == null ? void 0 : H.entities) == null ? void 0 : ee[this.key]) == null ? void 0 : T.platform) || "this integration")) + " the feeder's own schedule is not set from here.") + "</div>";
     }
     {
       const E = { schedule: "Schedule", manual: "Button on the feeder", remote: "App", button: "Here" }, J = (M) => {
         const G = se(Date.now()), N = se(M);
         return N === G ? "Today" : N === G - 864e5 ? "Yesterday" : new Date(M).toLocaleDateString(void 0, { weekday: "long" });
       }, z = this._log().slice(0, 8);
-      r.innerHTML = he(2) + '<div class="graphSpace"><div class="groupName">Eaten each day</div><svg class="graph" role="img" aria-label="' + x(p) + ', eaten each day"></svg></div>' + (z.length ? '<div class="groupName">Feeds</div><div class="rows">' + z.map((M) => '<div class="row"><span>' + x(J(M.at) + " " + Me(M.at)) + "</span><span>" + x($(M.portions) + " · " + (E[M.by] || ie(M.by))) + "</span></div>").join("") + "</div>" : "") + '<div class="groupName">Each day</div><div class="rows" data-days></div>', this._drawDays(r.querySelector("svg.graph"), r.querySelector("[data-days]"));
+      n.innerHTML = he(2) + '<div class="graphSpace"><div class="groupName">Eaten each day</div><svg class="graph" role="img" aria-label="' + x(l) + ', eaten each day"></svg></div>' + (z.length ? '<div class="groupName">Feeds</div><div class="rows">' + z.map((M) => '<div class="row"><span>' + x(J(M.at) + " " + Me(M.at)) + "</span><span>" + x($(M.portions) + " · " + (E[M.by] || ie(M.by))) + "</span></div>").join("") + "</div>" : "") + '<div class="groupName">Each day</div><div class="rows" data-days></div>', this._drawDays(n.querySelector("svg.graph"), n.querySelector("[data-days]"));
     }
     {
       const E = this._p.photos || {}, J = this._config, z = (M, G, N) => '<div class="photo"><div class="label">' + G + '</div><div class="pic">' + (N ? '<img src="' + x(N) + '" alt="">' : "<span>Vanya</span>") + '</div><div class="acts"><label>Choose<input type="file" accept="image/*" data-photo="' + M + '"></label>' + (E[M] ? '<button class="remove" type="button" data-photo-remove="' + M + '">Remove</button>' : "") + "</div></div>";
-      o.innerHTML = he(3) + k(l.lock, "Child lock") + k(l.led, "Light on the feeder") + '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + x(p) + `" data-feed-pet aria-label="Pet name" placeholder="Name"></div><div class="field"><div class="label">Your pet's photos</div><div class="photos">` + z("hungry", "Hungry", E.hungry || J.photo_hungry) + z("fed", "Fed", E.fed || J.photo_fed) + '</div><div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div><div class="field"><div class="label">On the feeder</div><div class="rows">' + $e.map(([M, G]) => '<div class="row"><span>' + G + "</span><span" + (l[M] ? "" : ' class="dim"') + ">" + x(l[M] || "not found") + "</span></div>").join("") + '</div></div><div class="field"><div class="label">MQTT topic for meal times</div><input class="text" type="text" autocomplete="off" value="' + x(this._p.topic || J.topic || "") + '" data-feed-topic aria-label="MQTT topic" placeholder="zigbee2mqtt/' + x(this._name()) + '/set"></div>';
+      o.innerHTML = he(3) + Q(d.lock, "Child lock") + Q(d.led, "Light on the feeder") + '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + x(l) + `" data-feed-pet aria-label="Pet name" placeholder="Name"></div><div class="field"><div class="label">Your pet's photos</div><div class="photos">` + z("hungry", "Hungry", E.hungry || J.photo_hungry) + z("fed", "Fed", E.fed || J.photo_fed) + '</div><div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div><div class="field"><div class="label">On the feeder</div><div class="rows">' + $e.map(([M, G]) => '<div class="row"><span>' + G + "</span><span" + (d[M] ? "" : ' class="dim"') + ">" + x(d[M] || "not found") + "</span></div>").join("") + '</div></div><div class="field"><div class="label">MQTT topic for meal times</div><input class="text" type="text" autocomplete="off" value="' + x(this._p.topic || J.topic || "") + '" data-feed-topic aria-label="MQTT topic" placeholder="zigbee2mqtt/' + x(this._name()) + '/set"></div>';
     }
   }
   // a fortnight of what was eaten: each day's top of the weight and portions sensors (they count up through the day)
   // from the recorder, today's from the sensors themselves
   async _days() {
-    var o, l;
+    var o, d;
     const e = this._f(), t = se(Date.now()), a = this._daysCache;
     if (a && Date.now() - a.at < 5 * 6e4) return a.rows;
-    const i = [e.weight, e.portions].filter(Boolean), n = {};
+    const i = [e.weight, e.portions].filter(Boolean), r = {};
     if (i.length) {
-      const p = await Promise.resolve().then(() => this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t - 11232e5).toISOString(), statistic_ids: i, period: "day", types: ["max"] })).catch(() => null), c = (m, Q) => ((p == null ? void 0 : p[m]) || []).forEach((v) => {
-        var k;
-        (n[k = se(v.start)] || (n[k] = {}))[Q] = Number(v.max) || 0;
+      const l = await Promise.resolve().then(() => this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(t - 11232e5).toISOString(), statistic_ids: i, period: "day", types: ["max"] })).catch(() => null), m = (f, j) => ((l == null ? void 0 : l[f]) || []).forEach((v) => {
+        var Q;
+        (r[Q = se(v.start)] || (r[Q] = {}))[j] = Number(v.max) || 0;
       });
-      e.weight && c(e.weight, "g"), e.portions && c(e.portions, "portions");
+      e.weight && m(e.weight, "g"), e.portions && m(e.portions, "portions");
     }
-    n[t] = { g: Math.max(((o = n[t]) == null ? void 0 : o.g) || 0, this._todayGrams()), portions: Math.max(((l = n[t]) == null ? void 0 : l.portions) || 0, this._num(e.portions, 0)) };
-    const r = [...Array(14)].map((p, c) => {
-      var Q, v;
-      const m = t - (13 - c) * 864e5;
-      return { day: m, g: ((Q = n[m]) == null ? void 0 : Q.g) || 0, portions: ((v = n[m]) == null ? void 0 : v.portions) || 0 };
+    r[t] = { g: Math.max(((o = r[t]) == null ? void 0 : o.g) || 0, this._todayGrams()), portions: Math.max(((d = r[t]) == null ? void 0 : d.portions) || 0, this._num(e.portions, 0)) };
+    const n = [...Array(14)].map((l, m) => {
+      var j, v;
+      const f = t - (13 - m) * 864e5;
+      return { day: f, g: ((j = r[f]) == null ? void 0 : j.g) || 0, portions: ((v = r[f]) == null ? void 0 : v.portions) || 0 };
     });
-    return this._daysCache = { at: Date.now(), rows: r }, r;
+    return this._daysCache = { at: Date.now(), rows: n }, n;
   }
   async _drawDays(e, t) {
     const a = await this._days();
     if (!e.isConnected) return;
-    const i = Math.max(200, e.clientWidth || 376), n = Math.max(80, e.clientHeight || 150), r = 18, o = n - 18, l = i / a.length, p = Math.min(28, l * 0.6), c = Math.max(1, ...a.map((f) => f.g)), m = (f) => o - f / c * (o - r), Q = a.length - 1, v = a.slice(0, -1).filter((f) => f.g > 0), k = v.length ? v.reduce((f, y) => f + y.g, 0) / v.length : 0;
-    e.setAttribute("viewBox", "0 0 " + i + " " + n), e.innerHTML = [r, (r + o) / 2, o].map((f) => '<line x1="0" x2="' + i + '" y1="' + f + '" y2="' + f + '" stroke="var(--line)" stroke-width="1"/>').join("") + a.map((f, y) => f.g > 0 ? '<rect x="' + (y * l + (l - p) / 2).toFixed(1) + '" y="' + m(f.g).toFixed(1) + '" width="' + p.toFixed(1) + '" height="' + (o - m(f.g)).toFixed(1) + '" rx="3" fill="' + (y === Q ? "var(--primary)" : "var(--text)") + '"/>' : "").join("") + a.map((f, y) => '<text x="' + (y * l + l / 2).toFixed(1) + '" y="' + (n - 3) + '" text-anchor="middle">' + new Date(f.day).toLocaleDateString(void 0, { weekday: "narrow" }) + "</text>").join("") + '<text x="0" y="11">Today ' + a[Q].g + " g" + (k ? " · " + Math.round(k) + " g a day before" : "") + "</text>", t && (t.innerHTML = [...a].reverse().slice(0, 7).map((f, y) => '<div class="row"><span>' + (y === 0 ? "Today" : y === 1 ? "Yesterday" : new Date(f.day).toLocaleDateString(void 0, { weekday: "long" })) + "</span><span>" + (f.portions ? $(f.portions) + " · " : "") + Math.round(f.g) + " g</span></div>").join(""));
+    const i = Math.max(200, e.clientWidth || 376), r = Math.max(80, e.clientHeight || 150), n = 18, o = r - 18, d = i / a.length, l = Math.min(28, d * 0.6), m = Math.max(1, ...a.map((u) => u.g)), f = (u) => o - u / m * (o - n), j = a.length - 1, v = a.slice(0, -1).filter((u) => u.g > 0), Q = v.length ? v.reduce((u, y) => u + y.g, 0) / v.length : 0;
+    e.setAttribute("viewBox", "0 0 " + i + " " + r), e.innerHTML = [n, (n + o) / 2, o].map((u) => '<line x1="0" x2="' + i + '" y1="' + u + '" y2="' + u + '" stroke="var(--line)" stroke-width="1"/>').join("") + a.map((u, y) => u.g > 0 ? '<rect x="' + (y * d + (d - l) / 2).toFixed(1) + '" y="' + f(u.g).toFixed(1) + '" width="' + l.toFixed(1) + '" height="' + (o - f(u.g)).toFixed(1) + '" rx="3" fill="' + (y === j ? "var(--primary)" : "var(--text)") + '"/>' : "").join("") + a.map((u, y) => '<text x="' + (y * d + d / 2).toFixed(1) + '" y="' + (r - 3) + '" text-anchor="middle">' + new Date(u.day).toLocaleDateString(void 0, { weekday: "narrow" }) + "</text>").join("") + '<text x="0" y="11">Today ' + a[j].g + " g" + (Q ? " · " + Math.round(Q) + " g a day before" : "") + "</text>", t && (t.innerHTML = [...a].reverse().slice(0, 7).map((u, y) => '<div class="row"><span>' + (y === 0 ? "Today" : y === 1 ? "Yesterday" : new Date(u.day).toLocaleDateString(void 0, { weekday: "long" })) + "</span><span>" + (u.portions ? $(u.portions) + " · " : "") + Math.round(u.g) + " g</span></div>").join(""));
   }
 }
 const re = [
@@ -750,10 +750,10 @@ class it extends HTMLElement {
       const t = this._form = document.createElement("ha-form");
       t.hass = this._hass, t.data = this._config, t.schema = re.map(([a, , , i]) => ({ name: a, selector: i })), t.computeLabel = (a) => {
         var i;
-        return ((i = re.find((n) => n[0] === a.name)) == null ? void 0 : i[1]) || a.name;
+        return ((i = re.find((r) => r[0] === a.name)) == null ? void 0 : i[1]) || a.name;
       }, t.computeHelper = (a) => {
         var i;
-        return ((i = re.find((n) => n[0] === a.name)) == null ? void 0 : i[2]) || "";
+        return ((i = re.find((r) => r[0] === a.name)) == null ? void 0 : i[2]) || "";
       }, t.addEventListener("value-changed", (a) => {
         a.stopPropagation(), this._emit({ type: this._config.type, ...a.detail.value });
       }), this.replaceChildren(t);
