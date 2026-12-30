@@ -107,3 +107,6 @@ svg.graph text { fill: var(--muted); font: 400 11px var(--font); }
 .photo .acts { display: flex; gap: 8px; }
 .photo label, .photo .remove { flex: 1 1 0; display: grid; place-items: center; height: 36px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 500 13px/16px var(--font); cursor: pointer; }
 .photo input[type="file"] { display: none; }
+
+.row .dim { opacity: .55; font-style: italic; }
+.row span:last-child { overflow-wrap: anywhere; text-align: right; }

@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -63,6 +63,7 @@ function feederOf(hass, config) {
   for (const [part, [re, domain]] of Object.entries(PARTS)) f[part] = ids.find((id) => id.startsWith(domain + '.') && id !== key && re.test(id.slice(id.indexOf('.') + 1))) || null;
   return f;
 }
+const PART_WORDS = [['key', 'Feed'], ['serving', 'Serving size'], ['gram', 'Portion weight'], ['mode', 'Mode'], ['portions', 'Portions today'], ['weight', 'Weight today'], ['size', 'Last feeding size'], ['source', 'Last feeding source'], ['error', 'Error'], ['lock', 'Child lock'], ['led', 'Light']];
 const feedIds = (hass) => Object.keys(hass?.states || {}).filter((id) => isFeedId(id, hass.states));
 
 // Fonts declared inside a shadow root are ignored, so Inter and Geist are added to the page once
@@ -97,8 +98,9 @@ class HomeCoreFeederCard extends HTMLElement {
     if (first) { this._init(); return; }
     if (hass.states !== this._states) { this._states = hass.states; this._noteFeed(); this._render(); }
   }
-  connectedCallback() { if (this._root && !this._tick) this._tick = setInterval(() => this._render(), 30000); }
-  disconnectedCallback() { clearInterval(this._tick); this._tick = 0; this._arts.forEach((a) => a.destroy()); this._arts.clear(); }
+  // Home Assistant moves cards about the page (sections, the editor); the drawing stays through that, only the clock stops
+  connectedCallback() { if (this._root && !this._tick) { this._tick = setInterval(() => this._render(), 30000); this._render(); } }
+  disconnectedCallback() { clearInterval(this._tick); this._tick = 0; }
 
   /* ------------------------------------------------------------------ the feeder's entities and figures */
   get key() { return this._f().key; }
@@ -350,6 +352,7 @@ class HomeCoreFeederCard extends HTMLElement {
         '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + esc(pet) + '" data-feed-pet aria-label="Pet name" placeholder="Name"></div>' +
         '<div class="field"><div class="label">Your pet\'s photos</div><div class="photos">' + pic('hungry', 'Hungry', photos.hungry || cfg.photo_hungry) + pic('fed', 'Fed', photos.fed || cfg.photo_fed) + '</div>' +
         '<div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div>' +
+        '<div class="field"><div class="label">On the feeder</div><div class="rows">' + PART_WORDS.map(([part, word]) => '<div class="row"><span>' + word + '</span><span' + (f[part] ? '' : ' class="dim"') + '>' + esc(f[part] || 'not found') + '</span></div>').join('') + '</div></div>' +
         '<div class="field"><div class="label">MQTT topic for meal times</div><input class="text" type="text" autocomplete="off" value="' + esc(this._p.topic || cfg.topic || '') + '" data-feed-topic aria-label="MQTT topic" placeholder="zigbee2mqtt/' + esc(this._name()) + '/set"></div>';
     }
   }
