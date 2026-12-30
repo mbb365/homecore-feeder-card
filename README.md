@@ -8,7 +8,7 @@ Made for the Aqara Smart Pet Feeder C1 over Zigbee2MQTT. Any feeder exposed the 
 
 - **Tap the pet to feed.** The portions run down the tube into the bowl; the pet leans over and eats, and its stomach fills.
 - **It shows how things stand.** The headline says it: JUST EATEN. NOT YET., NOT QUITE YET., FEED THE CAT., and after two hours without food FEED THE CAT NOW!, the sky reddening, the pet cross, the sun sad. Last fed and the amount today are written on the grass.
-- **Meal times**, kept by the card and sent to the feeder over MQTT (Zigbee2MQTT's schedule is write-only). Each meal has a time, its days and its portions. A meal 20 minutes overdue shows as an alert.
+- **Scheduler**: the feeder's meal times, kept by the card and written to the feeder: over MQTT on Zigbee2MQTT, straight to the feeder's Lumi cluster on ZHA (which has no schedule entity). Saving the schedule replaces the one on the device, including one set in the Aqara app. Each meal has a time, its days and its portions. A meal 20 minutes overdue shows as an alert.
 - **Eaten**: a fortnight of bars from the recorder, the log of feeds, and each day's total.
 - **Settings**: child lock, the feeder's light, the pet's name, your own pet's photos, the MQTT topic.
 

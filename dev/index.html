@@ -47,7 +47,7 @@
   const hass = {
     states,
     entities: Object.fromEntries(Object.keys(states).map((id) => [id, { device_id: 'dev1', platform: 'mqtt' }])),
-    devices: { dev1: { name: 'Kitchen feeder', name_by_user: null } },
+    devices: { dev1: { name: 'Kitchen feeder', name_by_user: null, identifiers: [['zha', '00:15:8d:00:0a:bc:de:f0']] } },
     user: { is_admin: true },
     callService(domain, service, data = {}) {
       const id = data.entity_id;

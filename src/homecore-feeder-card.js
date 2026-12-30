@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -64,6 +64,16 @@ function feederOf(hass, config) {
   const f = { key, device: config.device || (key && hass?.entities?.[key]?.device_id) || null };
   for (const [part, [re, domain]] of Object.entries(PARTS)) f[part] = ids.find((id) => id.startsWith(domain + '.') && id !== key && re.test(id.slice(id.indexOf('.') + 1))) || null;
   return f;
+}
+// the feeder's schedule, as Zigbee2MQTT writes it to the Lumi cluster's 0xFFF1: 00 02 <seq>, the attribute 0x080008C8
+// big-endian, the length, then each meal as five hex bytes (days bits, hour, minute, portions, 0) joined by commas, and a 0
+const DAY_BITS = { mon: 1, tue: 2, wed: 4, thu: 8, fri: 16, sat: 32, sun: 64 };
+const daysByte = (days) => days === 'everyday' ? 0x7f : days === 'workdays' ? 0x1f : days === 'weekend' ? 0x60 : (String(days || '').split('-').reduce((b, d) => b | (DAY_BITS[d] || 0), 0) || 0x7f);
+const hex2 = (n) => (n & 255).toString(16).padStart(2, '0');
+function feederScheduleHex(meals) {
+  const items = meals.map((m) => { const [h, mi] = m.time.split(':').map(Number); return [daysByte(m.days), h, mi, m.size, 0].map(hex2).join(''); }).join(',');
+  const body = [...new TextEncoder().encode(items), 0];
+  return [0, 2, Math.floor(Math.random() * 256), 0x08, 0x00, 0x08, 0xc8, body.length, ...body].map(hex2).join('');
 }
 const PAGES = [['Control', I.tune], ['Scheduler', I.clock], ['Eaten', I.bars], ['Settings', I.cog]];
 const pageTitle = (i) => '<h2 class="pageTitle">' + PAGES[i][0] + '</h2>';
@@ -220,14 +230,23 @@ class HomeCoreFeederCard extends HTMLElement {
     const schedule = list.map((m) => { const [h, mi] = m.time.split(':').map(Number); return { days: m.days, hour: h, minute: mi, size: m.size }; });
     const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
-    if (this._overMqtt()) this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
-    const f = this._f();
-    if (f.mode && this._st(f.mode).state === 'manual' && (this._attr(f.mode).options || []).includes('schedule')) this._call('select', 'select_option', { entity_id: f.mode, option: 'schedule' });
+    const way = this._scheduleWay();
+    if (way === 'mqtt') this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
+    // ZHA has no schedule entity, so the frame goes to the feeder's Lumi cluster itself, as Zigbee2MQTT sends it
+    else if (way === 'zha') this._call('zha', 'set_zigbee_cluster_attribute', { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 0xFCC0, cluster_type: 'in', attribute: 0xFFF1, value: feederScheduleHex(list), manufacturer: 0x115F });
+    const f = this._f(), modeOpt = f.mode && (this._attr(f.mode).options || []).find((o) => /^schedule$/i.test(o));
+    if (way && modeOpt && !/^schedule$/i.test(this._st(f.mode).state)) this._call('select', 'select_option', { entity_id: f.mode, option: modeOpt });
     this._render(true);
   }
-  // only a Zigbee2MQTT feeder takes a schedule from here (over MQTT); on ZHA or another integration the meal times
-  // are the card's own reminders. With no registry to tell, a set topic means yes
-  _overMqtt() { const key = this.key, platform = this._hass?.entities?.[key]?.platform; return platform ? platform === 'mqtt' : Boolean(this._p.topic || this._config.topic); }
+  // how meal times reach the feeder: over MQTT on Zigbee2MQTT, as a raw attribute on ZHA, not at all elsewhere.
+  // With no registry to tell, a set topic means MQTT
+  _zhaIeee() { return (this._dev()?.identifiers || []).find((x) => x[0] === 'zha')?.[1] || null; }
+  _scheduleWay() {
+    const platform = this._hass?.entities?.[this.key]?.platform;
+    if (platform === 'mqtt' || (!platform && (this._p.topic || this._config.topic))) return 'mqtt';
+    if (platform === 'zha' && this._zhaIeee()) return 'zha';
+    return null;
+  }
   _setMeal(i, patch) { const meals = this._meals().map((m) => ({ ...m })); if (!meals[i]) return; meals[i] = { ...meals[i], ...patch }; this._pushMeals(meals); }
   // a photo chosen: shrunk to at most 480 tall (a cut-out PNG keeps its transparency) and kept with the card's prefs
   async _takePhoto(which, file) {
@@ -389,7 +408,7 @@ class HomeCoreFeederCard extends HTMLElement {
       const portions = meals.reduce((sum, m) => sum + m.size, 0);
       const note = meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
       meals_.innerHTML = pageTitle(1) + meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>' +
-        '<div class="note">' + esc(note) + (this._overMqtt() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
+        '<div class="note">' + esc(note) + (this._scheduleWay() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
     }
     {
       const BY = { schedule: 'Schedule', manual: 'Button on the feeder', remote: 'App', button: 'Here' };
