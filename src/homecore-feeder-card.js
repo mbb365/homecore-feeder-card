@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.4.3';
+const VERSION = '0.4.4';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -48,7 +48,7 @@ const agoFigure = (t, ago = ' ago') => { if (!t) return 'Never'; const m = Math.
 // the Feed control: a button named feed, or a select with a START option (Zigbee2MQTT's way)
 const isFeedId = (id, states) => (/^button\..*feed/.test(id) && !/feeding/.test(id)) || (id.startsWith('select.') && (/_feed$/.test(id) || (states[id]?.attributes?.options || []).includes('START')));
 // the feeder's other parts, by the words in their entity ids (Zigbee2MQTT's and ZHA's)
-const PARTS = { source: [/feeding_source/, 'sensor'], size: [/feeding_size/, 'sensor'], portions: [/portions_per_day|portions_dispensed/, 'sensor'], weight: [/weight_per_day|weight_dispensed/, 'sensor'], mode: [/mode/, 'select'], serving: [/serving_size/, 'number'], gram: [/portion_weight/, 'number'], error: [/error/, 'binary_sensor'], lock: [/child_lock/, 'switch'], led: [/led|indicator/, 'switch'] };
+const PARTS = { source: [/feeding_source/, 'sensor'], size: [/feeding_size/, 'sensor'], portions: [/portions_per_day|portions_dispensed/, 'sensor'], weight: [/weight_per_day|weight_dispensed/, 'sensor'], mode: [/mode/, 'select'], serving: [/serving/, 'number'], gram: [/portion_weight/, 'number'], error: [/error|problem/, 'binary_sensor'], lock: [/child_lock/, 'switch'], led: [/led|indicator/, 'switch'] };
 // the entities of the device picked (or of the Feed entity's device, from the registry Home Assistant hands cards);
 // without a registry, those whose ids start like the Feed entity's
 function entitiesOf(hass, config) {

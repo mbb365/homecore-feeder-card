@@ -195,7 +195,7 @@ function be({ onFeed: s } = {}) {
   }
   return M({}), { el: e, update: M, feed: G, destroy: N };
 }
-const Ke = "0.4.3", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "").replace(/[&<>"']/g, (e) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[e]), ie = (s) => {
+const Ke = "0.4.4", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "").replace(/[&<>"']/g, (e) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[e]), ie = (s) => {
   const e = String(s ?? "").replace(/_/g, " ");
   return e.charAt(0).toUpperCase() + e.slice(1);
 }, P = (s) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + s + '"/></svg>', O = {
@@ -229,7 +229,7 @@ const Ke = "0.4.3", ae = "homecore_feeder", we = 7e3, x = (s) => String(s ?? "")
 }, ue = (s, e) => {
   var t, a;
   return /^button\..*feed/.test(s) && !/feeding/.test(s) || s.startsWith("select.") && (/_feed$/.test(s) || (((a = (t = e[s]) == null ? void 0 : t.attributes) == null ? void 0 : a.options) || []).includes("START"));
-}, Xe = { source: [/feeding_source/, "sensor"], size: [/feeding_size/, "sensor"], portions: [/portions_per_day|portions_dispensed/, "sensor"], weight: [/weight_per_day|weight_dispensed/, "sensor"], mode: [/mode/, "select"], serving: [/serving_size/, "number"], gram: [/portion_weight/, "number"], error: [/error/, "binary_sensor"], lock: [/child_lock/, "switch"], led: [/led|indicator/, "switch"] };
+}, Xe = { source: [/feeding_source/, "sensor"], size: [/feeding_size/, "sensor"], portions: [/portions_per_day|portions_dispensed/, "sensor"], weight: [/weight_per_day|weight_dispensed/, "sensor"], mode: [/mode/, "select"], serving: [/serving/, "number"], gram: [/portion_weight/, "number"], error: [/error|problem/, "binary_sensor"], lock: [/child_lock/, "switch"], led: [/led|indicator/, "switch"] };
 function We(s, e) {
   var n;
   const t = (s == null ? void 0 : s.entities) || {}, a = (s == null ? void 0 : s.states) || {}, i = e.device || e.entity && ((n = t[e.entity]) == null ? void 0 : n.device_id);
