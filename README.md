@@ -12,6 +12,8 @@ Made for the Aqara Smart Pet Feeder C1 over Zigbee2MQTT. Any feeder exposed the 
 - **Eaten**: a fortnight of bars from the recorder, the log of feeds, and each day's total.
 - **Settings**: child lock, the feeder's light, the pet's name, your own pet's photos, the MQTT topic.
 
+The schedule and the pet's name are shared by everyone in the home: the first time an administrator saves a meal, the card makes a text helper named after the feeder (`input_text.homecore_feeder_<feeder>`) and every user's card reads it. Photos and the feed log stay with each user.
+
 ## Install
 
 You need Home Assistant 2026.11 or later with its Marketplace (or HACS), signed in as an admin.

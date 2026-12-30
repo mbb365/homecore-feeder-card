@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.4.4';
+const VERSION = '0.5.0';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -74,6 +74,27 @@ function feederScheduleHex(meals) {
   const items = meals.map((m) => { const [h, mi] = m.time.split(':').map(Number); return [daysByte(m.days), h, mi, m.size, 0].map(hex2).join(''); }).join(',');
   const body = [...new TextEncoder().encode(items), 0];
   return [0, 2, Math.floor(Math.random() * 256), 0x08, 0x00, 0x08, 0xc8, body.length, ...body].map(hex2).join('');
+}
+// what the household shares (the schedule, the pet's name) lives in an input_text helper named after the feeder,
+// `input_text.homecore_feeder_<feeder>`, which the card makes the first time an admin saves; everyone's card reads
+// it. Packed to fit a helper's 255 characters: v1;pet=Vanya;m=07:00,2,e;m=18:30,3,k  (e every day, w weekdays, k weekends)
+const slug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const DAY_CODES = { everyday: 'e', workdays: 'w', weekend: 'k' };
+const DAY_WORDS = { e: 'everyday', w: 'workdays', k: 'weekend' };
+function packShared(meals, pet) {
+  const parts = ['v1'];
+  if (pet) parts.push('pet=' + pet.replace(/[;,=]/g, ' ').slice(0, 24));
+  for (const m of meals) parts.push('m=' + m.time + ',' + m.size + ',' + (DAY_CODES[m.days] || m.days));
+  return parts.join(';').slice(0, 255);
+}
+function unpackShared(text) {
+  if (!/^v1(;|$)/.test(String(text || ''))) return null;
+  const out = { meals: [] };
+  for (const part of String(text).split(';').slice(1)) {
+    if (part.startsWith('pet=')) out.pet = part.slice(4);
+    else if (part.startsWith('m=')) { const [time, size, days] = part.slice(2).split(','); if (/^\d\d:\d\d$/.test(time)) out.meals.push({ time, size: Math.max(1, Math.min(10, Number(size) || 1)), days: DAY_WORDS[days] || days || 'everyday' }); }
+  }
+  return out;
 }
 const PAGES = [['Control', I.tune], ['Scheduler', I.clock], ['Eaten', I.bars], ['Settings', I.cog]];
 const pageTitle = (i) => '<h2 class="pageTitle">' + PAGES[i][0] + '</h2>';
@@ -145,7 +166,22 @@ class HomeCoreFeederCard extends HTMLElement {
   }
   _dev() { return this._hass?.devices?.[this._f().device]; }
   _name() { const d = this._dev(); return this._config.name || d?.name_by_user || d?.name || (this._attr(this.key).friendly_name || this.key || '').replace(/\s*feed$/i, '') || 'Feeder'; }
-  _pet() { return this._p.pet || this._config.pet || this._attr(this.key).pet || 'Vanya'; }
+  _pet() { return this._shared()?.pet || this._p.pet || this._config.pet || this._attr(this.key).pet || 'Vanya'; }
+  // the household's helper: read from its state; made (admins only) when first needed
+  _sharedId() { const d = this._dev(); return 'input_text.homecore_feeder_' + (slug(d?.name_by_user || d?.name) || slug(this.key || this._config.entity || 'feeder')); }
+  _shared() { const st = this._st(this._sharedId()); return st ? unpackShared(st.state) : null; }
+  async _saveShared(patch) {
+    const id = this._sharedId(), cur = this._shared() || {}, meals = patch.meals || cur.meals || this._p.meals || [], pet = 'pet' in patch ? patch.pet : cur.pet || this._p.pet;
+    const value = packShared(meals, pet);
+    if (!this._st(id)) {
+      if (!this._hass.user?.is_admin) return false;
+      const d = this._dev(), name = 'HomeCore feeder ' + (d?.name_by_user || d?.name || this._name());
+      try { await this._hass.callWS({ type: 'input_text/create', name, max: 255, initial: value, icon: 'mdi:cat' }); } catch (e) { console.warn('homecore-feeder-card: no shared helper', e); return false; }
+      return true;
+    }
+    await this._hass.callService('input_text', 'set_value', { entity_id: id, value });
+    return true;
+  }
   _serving() { const f = this._f(); return { n: Math.max(1, Math.round(this._num(f.serving, 1))), g: Math.max(1, Math.round(this._num(f.gram, 8))) }; }
   // when the pet was last fed: the button's last press, or the last time the day's portions went up
   _lastFed() {
@@ -167,7 +203,7 @@ class HomeCoreFeederCard extends HTMLElement {
   }
   _meals() {
     const sched = this._attr(this.key).schedule;
-    const list = this._p.meals || (Array.isArray(sched) ? sched : []).map((m) => ({ time: String(m.hour).padStart(2, '0') + ':' + String(m.minute).padStart(2, '0'), size: Number(m.size) || 1, days: m.days || 'everyday' }));
+    const list = this._shared()?.meals || this._p.meals || (Array.isArray(sched) ? sched : []).map((m) => ({ time: String(m.hour).padStart(2, '0') + ':' + String(m.minute).padStart(2, '0'), size: Number(m.size) || 1, days: m.days || 'everyday' }));
     return [...list].sort((a, b) => a.time.localeCompare(b.time));
   }
   _mealsSorted() { return this._meals(); }
@@ -227,6 +263,7 @@ class HomeCoreFeederCard extends HTMLElement {
   _pushMeals(meals) {
     const list = [...meals].sort((a, b) => a.time.localeCompare(b.time));
     this._setPrefs({ meals: list });
+    this._saveShared({ meals: list }).catch((e) => console.warn('homecore-feeder-card: shared save', e));
     const schedule = list.map((m) => { const [h, mi] = m.time.split(':').map(Number); return { days: m.days, hour: h, minute: mi, size: m.size }; });
     const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
@@ -346,7 +383,7 @@ class HomeCoreFeederCard extends HTMLElement {
       const t = ev.target;
       if (t.dataset.feedTime != null && /^\d\d:\d\d$/.test(t.value)) { const others = this._meals().filter((_, k) => k !== Number(t.dataset.feedTime)); this._mealEdit = others.filter((m) => m.time < t.value).length; this._setMeal(Number(t.dataset.feedTime), { time: t.value }); }
       else if (t.dataset.feedDaysOf != null) this._setMeal(Number(t.dataset.feedDaysOf), { days: t.value });
-      else if (t.hasAttribute('data-feed-pet')) { this._setPrefs({ pet: t.value.trim() || undefined }); this._render(true); }
+      else if (t.hasAttribute('data-feed-pet')) { const pet = t.value.trim() || undefined; this._setPrefs({ pet }); this._saveShared({ pet }).catch(() => {}); this._render(true); }
       else if (t.hasAttribute('data-feed-topic')) { this._setPrefs({ topic: t.value.trim() || undefined }); }
       else if (t.dataset.photo) this._takePhoto(t.dataset.photo, t.files?.[0]);
     });
@@ -435,6 +472,7 @@ class HomeCoreFeederCard extends HTMLElement {
         '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + esc(pet) + '" data-feed-pet aria-label="Pet name" placeholder="Name"></div>' +
         '<div class="field"><div class="label">Your pet\'s photos</div><div class="photos">' + pic('hungry', 'Hungry', photos.hungry || cfg.photo_hungry) + pic('fed', 'Fed', photos.fed || cfg.photo_fed) + '</div>' +
         '<div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div>' +
+        '<div class="note">' + esc(this._st(this._sharedId()) ? 'The schedule and the pet\'s name are shared by everyone in this home, kept in ' + this._sharedId() + '.' : this._hass?.user?.is_admin ? 'Saving a meal makes ' + this._sharedId() + ', a helper everyone\'s card shares.' : 'Until an administrator saves a meal here, this card keeps its meal times to your own user.') + '</div>' +
         '<div class="field"><div class="label">On the feeder</div><div class="rows">' + PART_WORDS.map(([part, word]) => '<div class="row"><span>' + word + '</span><span' + (f[part] ? '' : ' class="dim"') + '>' + esc(f[part] || 'not found') + '</span></div>').join('') + '</div></div>' +
         '<div class="field"><div class="label">MQTT topic for meal times</div><input class="text" type="text" autocomplete="off" value="' + esc(this._p.topic || cfg.topic || '') + '" data-feed-topic aria-label="MQTT topic" placeholder="zigbee2mqtt/' + esc(this._name()) + '/set"></div>';
     }

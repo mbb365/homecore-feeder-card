@@ -45,6 +45,7 @@
   const history = [...Array(14)].map((_, i) => { const day = dayStart(Date.now()) - (13 - i) * 864e5; const p = [4, 4, 3, 5, 4, 4, 2, 4, 5, 4, 4, 3, 4, 3][i]; return { day, g: p * 8, portions: p }; });
   const cards = [];
   const hass = {
+    user: { is_admin: true, name: 'Dev' },
     states,
     entities: Object.fromEntries(Object.keys(states).map((id) => [id, { device_id: 'dev1', platform: 'mqtt' }])),
     devices: { dev1: { name: 'Kitchen feeder', name_by_user: null, identifiers: [['zha', '00:15:8d:00:0a:bc:de:f0']] } },
@@ -62,12 +63,14 @@
       else if (domain === 'select' && service === 'select_option') put(id, data.option, states[id].attributes);
       else if (domain === 'switch') put(id, service === 'turn_on' ? 'on' : service === 'turn_off' ? 'off' : states[id].state === 'on' ? 'off' : 'on', states[id].attributes);
       else if (domain === 'mqtt' && service === 'publish') console.info('mqtt.publish', data.topic, data.payload);
+      else if (domain === 'input_text' && service === 'set_value') put(id, data.value, states[id].attributes);
       push();
       return Promise.resolve();
     },
     callWS(msg) {
       if (msg.type === 'frontend/get_user_data') { try { return Promise.resolve({ value: JSON.parse(localStorage.getItem('dev:' + msg.key)) }); } catch { return Promise.resolve({ value: null }); } }
       if (msg.type === 'frontend/set_user_data') { localStorage.setItem('dev:' + msg.key, JSON.stringify(msg.value)); return Promise.resolve({}); }
+      if (msg.type === 'input_text/create') { const id = 'input_text.' + msg.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); put(id, msg.initial || '', { friendly_name: msg.name, max: msg.max || 100 }); setTimeout(push, 50); return Promise.resolve({ id }); }
       if (msg.type === 'recorder/statistics_during_period') {
         const out = {};
         for (const id of msg.statistic_ids) out[id] = history.map((h) => ({ start: h.day, max: id.includes('weight') ? h.g : h.portions }));
