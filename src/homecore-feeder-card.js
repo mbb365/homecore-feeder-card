@@ -1,0 +1,387 @@
+// HomeCore Feeder: a card for a pet feeder (the Aqara Smart Pet Feeder C1 over Zigbee2MQTT, or anything shaped the
+// same), in HomeCore's one shape: the head (an icon button, the name, a line under it, ⋯), the Space (the drawing:
+// the pet by its feeder; tap the pet to feed), then the controls (the serving, the next meal). ⋯ or the next meal
+// opens the popup: Meal times, Eaten (a fortnight of bars, the feed log, each day) and Settings (child lock, the
+// feeder's light, the pet's name, its two photos, the MQTT topic).
+//
+//   type: custom:homecore-feeder-card
+//   entity: button.kitchen_feeder_feed      # the Feed button (or the feed select); its siblings are found by name
+//   pet: Vanya                               # optional; Settings can set it too
+//   photo_hungry: /local/pets/milo-hungry.png   # optional: your own pet, cut out, hungry…
+//   photo_fed: /local/pets/milo-fed.png         # …and fed (or choose both in Settings; those win)
+//   topic: zigbee2mqtt/Kitchen feeder/set    # optional: where meal times go (default: the device's name)
+//
+// A feeder is `button.<x>_feed` or `select.<x>_feed` with `number.<x>_serving_size` beside it; also read when there:
+// sensor feeding_source / feeding_size / portions_per_day / weight_per_day, select mode, number portion_weight,
+// binary_sensor error, switch child_lock / led_indicator. Meal times live in the card (Home Assistant's user data,
+// key `homecore_feeder`) because Zigbee2MQTT's schedule is write-only, and go to the device over MQTT when changed.
+import css from './styles.css?inline';
+import { createFeederArt } from './feeder-art.js';
+
+const VERSION = '0.1.0';
+const PREFS_KEY = 'homecore_feeder';
+const FEED_SHOW = 7000; // the pet eats for this long after a feed
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const cap = (s) => { const t = String(s ?? '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const I = {
+  cat: svg('M12,8L10.67,8.09C9.81,7.07 7.4,4.5 5,4.5C5,4.5 3.03,7.46 4.96,11.41C4.41,12.24 4.07,12.67 4,13.66L2.07,13.95L2.28,14.93L4.04,14.67L4.18,15.38L2.61,16.32L3.08,17.21L4.53,16.32C5.68,18.76 8.59,20 12,20C15.41,20 18.32,18.76 19.47,16.32L20.92,17.21L21.39,16.32L19.82,15.38L19.96,14.67L21.72,14.93L21.93,13.95L20,13.66C19.93,12.67 19.59,12.24 19.04,11.41C20.97,7.46 19,4.5 19,4.5C16.6,4.5 14.19,7.07 13.33,8.09L12,8M9,11A1,1 0 0,1 10,12A1,1 0 0,1 9,13A1,1 0 0,1 8,12A1,1 0 0,1 9,11M15,11A1,1 0 0,1 16,12A1,1 0 0,1 15,13A1,1 0 0,1 14,12A1,1 0 0,1 15,11M11,14H13L12.3,15.39C12.5,16.03 13.06,16.5 13.75,16.5A1.5,1.5 0 0,0 15.25,15H15.75A2,2 0 0,1 13.75,17C13,17 12.35,16.59 12,16V16H12C11.65,16.59 11,17 10.25,17A2,2 0 0,1 8.25,15H8.75A1.5,1.5 0 0,0 10.25,16.5C10.94,16.5 11.5,16.03 11.7,15.39L11,14Z'),
+  clock: svg('M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z'),
+  bars: svg('M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z'),
+  cog: svg('M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z'),
+  more: svg('M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z'),
+  close: svg('M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z'),
+  chevron: svg('M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'),
+  plus: svg('M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z'),
+  minus: svg('M5 11h14v2H5z'),
+};
+const DAYS_WORDS = { everyday: 'Every day', workdays: 'Weekdays', weekend: 'Weekends' };
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const onDay = (days, day) => days === 'everyday' || (days === 'workdays' && day >= 1 && day <= 5) || (days === 'weekend' && (day === 0 || day === 6)) || String(days || '').split('-').includes(DAY_KEYS[day]);
+const portionsWord = (n) => n + (n === 1 ? ' portion' : ' portions');
+const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const clock = (t) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const agoShort = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 120 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+const agoFigure = (t, ago = ' ago') => { if (!t) return 'Never'; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'Just now'; if (m < 60) return m + ' min' + ago; if (m < 1440) { const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : '') + ago; } return Math.round(m / 1440) + ' d' + ago; };
+const isFeederKey = (id, states) => /^(button|select)\.(.+)_feed$/.test(id) && Boolean(states['number.' + id.slice(id.indexOf('.') + 1, -5) + '_serving_size']);
+
+// Fonts declared inside a shadow root are ignored, so Inter and Geist are added to the page once
+function loadFonts() {
+  if (document.getElementById('homecore-fonts') || document.getElementById('homecore-feeder-fonts')) return;
+  const link = document.createElement('link');
+  link.id = 'homecore-feeder-fonts';
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;800;900&display=swap';
+  document.head.appendChild(link);
+}
+
+class HomeCoreFeederCard extends HTMLElement {
+  static getStubConfig(hass) {
+    const key = Object.keys(hass?.states || {}).find((id) => isFeederKey(id, hass.states));
+    return { entity: key || 'button.feeder_feed' };
+  }
+  static getConfigElement() { return document.createElement('homecore-feeder-card-editor'); }
+
+  setConfig(config) {
+    if (!config?.entity) throw new Error('Set entity to the feeder\'s Feed button, like button.kitchen_feeder_feed');
+    this._config = { ...config };
+    if (this._root) this._render(true);
+  }
+  getCardSize() { return 6; }
+  getGridOptions() { return { columns: 6, min_columns: 4, rows: 'auto' }; }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) { this._init(); return; }
+    if (hass.states !== this._states) { this._states = hass.states; this._noteFeed(); this._render(); }
+  }
+  connectedCallback() { if (this._root && !this._tick) this._tick = setInterval(() => this._render(), 30000); }
+  disconnectedCallback() { clearInterval(this._tick); this._tick = 0; this._arts.forEach((a) => a.destroy()); this._arts.clear(); }
+
+  /* ------------------------------------------------------------------ the feeder's entities and figures */
+  get key() { return this._config.entity; }
+  _st(id) { return this._states?.[id]; }
+  _attr(id) { return this._st(id)?.attributes || {}; }
+  _num(id, fallback) { const v = Number(this._st(id)?.state); return Number.isFinite(v) ? v : fallback; }
+  _f() {
+    const key = this.key, b = key.slice(key.indexOf('.') + 1, -5), s = (d, k) => (this._st(d + '.' + b + '_' + k) ? d + '.' + b + '_' + k : null);
+    return { key, source: s('sensor', 'feeding_source'), size: s('sensor', 'feeding_size'), portions: s('sensor', 'portions_per_day'), weight: s('sensor', 'weight_per_day'),
+      mode: s('select', 'mode'), serving: s('number', 'serving_size'), gram: s('number', 'portion_weight'), error: s('binary_sensor', 'error'), lock: s('switch', 'child_lock'), led: s('switch', 'led_indicator') };
+  }
+  get _p() { return this._prefs.feeders?.[this.key] || {}; }
+  _setPrefs(patch) {
+    this._prefs = { ...this._prefs, feeders: { ...(this._prefs.feeders || {}), [this.key]: { ...this._p, ...patch } } };
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => { try { localStorage.setItem('homecore-feeder:' + PREFS_KEY, JSON.stringify(this._prefs)); } catch { /* fine */ } Promise.resolve().then(() => this._hass.callWS({ type: 'frontend/set_user_data', key: PREFS_KEY, value: this._prefs })).catch(() => {}); }, 400);
+  }
+  async _loadPrefs() {
+    let v = null;
+    try { v = (await this._hass.callWS({ type: 'frontend/get_user_data', key: PREFS_KEY }))?.value; } catch { /* not signed in as a user with data: the browser's copy */ }
+    if (!v) { try { v = JSON.parse(localStorage.getItem('homecore-feeder:' + PREFS_KEY)); } catch { /* none */ } }
+    this._prefs = v && typeof v === 'object' ? v : {};
+    this._prefsReady = true;
+    this._render(true);
+  }
+  _name() { return this._config.name || (this._attr(this.key).friendly_name || this.key).replace(/\s*feed$/i, '') || 'Feeder'; }
+  _pet() { return this._p.pet || this._config.pet || this._attr(this.key).pet || 'Vanya'; }
+  _serving() { const f = this._f(); return { n: Math.max(1, Math.round(this._num(f.serving, 1))), g: Math.max(1, Math.round(this._num(f.gram, 8))) }; }
+  // when the pet was last fed: the button's last press, or the last time the day's portions went up
+  _lastFed() {
+    const f = this._f(), ts = [Date.parse(this._st(this.key)?.state), f.portions && this._num(f.portions, 0) > 0 ? Date.parse(this._st(f.portions).last_changed) : NaN].filter(Number.isFinite);
+    return ts.length ? Math.max(...ts) : null;
+  }
+  _todayGrams() { const f = this._f(); return Math.round(f.weight ? this._num(f.weight, 0) : this._num(f.portions, 0) * this._serving().g); }
+  _isFeeding() { return Date.now() - (this._feedingAt || 0) < FEED_SHOW; }
+  _hours() { const t = this._lastFed(); return t ? (Date.now() - t) / 36e5 : Infinity; }
+  _photos() {
+    const p = this._p.photos || {}, c = this._config;
+    const hungry = p.hungry || c.photo_hungry || '', fed = p.fed || c.photo_fed || '';
+    return hungry || fed ? { hungry, fed } : null;
+  }
+  _view() {
+    const t = this._lastFed(), h = this._hours(), alert = this._alert();
+    return { pet: this._pet(), feeding: this._isFeeding(), fullness: t ? Math.max(0.08, Math.min(1, 1 - h / 7)) : 0.1, hunger: t ? Math.max(0, Math.min(1, h - 0.5)) : 1, rage: t ? Math.max(0, Math.min(1, h - 2)) : 0,
+      hungry: alert?.kind === 'missed', fed: t ? agoFigure(t) : 'Not yet', today: this._todayGrams() + ' g', photos: this._photos() };
+  }
+  _meals() {
+    if (this._p.meals) return this._p.meals;
+    const sched = this._attr(this.key).schedule;
+    return (Array.isArray(sched) ? sched : []).map((m) => ({ time: String(m.hour).padStart(2, '0') + ':' + String(m.minute).padStart(2, '0'), size: Number(m.size) || 1, days: m.days || 'everyday' }));
+  }
+  _mealsSorted() { return [...this._meals()].sort((a, b) => a.time.localeCompare(b.time)); }
+  _mode() { const f = this._f(); return f.mode ? this._st(f.mode).state : 'schedule'; }
+  _nextMeal() {
+    const meals = this._mealsSorted(), now = new Date();
+    for (let d = 0; d < 8; d++) for (const m of meals) {
+      if (!onDay(m.days, (now.getDay() + d) % 7)) continue;
+      const [h, mi] = m.time.split(':').map(Number), at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, mi);
+      if (at > now) return { ...m, at: +at, inDays: d };
+    }
+    return null;
+  }
+  _nextText() {
+    if (this._mode() === 'manual') return { label: 'Meal times', text: 'By hand only' };
+    const n = this._nextMeal();
+    if (!n) return { label: 'Meal times', text: 'None yet' };
+    return { label: n.inDays === 0 ? 'Next meal' : n.inDays === 1 ? 'Next meal, tomorrow' : 'Next meal, ' + new Date(n.at).toLocaleDateString(undefined, { weekday: 'long' }), text: n.time + ' · ' + portionsWord(n.size) };
+  }
+  // something wrong: the feeder's own error, or a meal time gone by without a feed (20 minutes on, for up to 12 hours)
+  _alert() {
+    const f = this._f();
+    if (f.error && this._st(f.error).state === 'on') return { kind: 'error', text: 'Feeder error' };
+    if (this._mode() === 'manual') return null;
+    const now = Date.now(), fed = this._lastFed() || 0, day = new Date();
+    for (const back of [0, 1]) for (const m of this._mealsSorted()) {
+      if (!onDay(m.days, (day.getDay() + 7 - back) % 7)) continue;
+      const [h, mi] = m.time.split(':').map(Number), at = new Date(day.getFullYear(), day.getMonth(), day.getDate() - back, h, mi).getTime();
+      if (now - at > 20 * 60000 && now - at < 12 * 3600000 && fed < at) return { kind: 'missed', text: 'Missed the ' + m.time + ' meal' };
+    }
+    return null;
+  }
+  _log() {
+    const seen = new Set(), own = Array.isArray(this._attr(this.key).feeds) ? this._attr(this.key).feeds : [];
+    return [...(this._p.log || []), ...own].filter((x) => x && Number.isFinite(x.at) && !seen.has(x.at) && seen.add(x.at)).sort((a, b) => b.at - a.at);
+  }
+  // a feed that just happened, here or anywhere: the drawing eats, the line says so for a moment, the log gets it
+  _noteFeed() {
+    const t = this._lastFed(), was = this._feedSeen;
+    this._feedSeen = t;
+    if (was === undefined || t == null || t === was || Date.now() - t > 60000) return;
+    this._feedingAt = Date.now();
+    const f = this._f();
+    if (!this._log().some((x) => Math.abs(x.at - t) < 5000)) this._setPrefs({ log: [...(this._p.log || []), { at: t, portions: Math.round(this._num(f.size, this._serving().n)), by: this._st(f.source)?.state || 'button' }].slice(-60) });
+    this._arts.forEach((a) => a.feed(this._serving().n));
+    setTimeout(() => this._render(), FEED_SHOW + 50);
+  }
+
+  /* ------------------------------------------------------------------ doing things */
+  _call(domain, service, data) { return Promise.resolve().then(() => this._hass.callService(domain, service, data)).catch((e) => console.warn('homecore-feeder-card', e)); }
+  _feed() {
+    if (this._isFeeding()) return;
+    const key = this.key;
+    if (key.startsWith('select.')) this._call('select', 'select_option', { entity_id: key, option: 'START' });
+    else this._call('button', 'press', { entity_id: key });
+  }
+  _setServing(n) { const f = this._f(); if (f.serving) this._call('number', 'set_value', { entity_id: f.serving, value: Math.max(1, Math.min(10, n)) }); }
+  // the meal times go to the device over MQTT (Zigbee2MQTT's schedule is write-only), at zigbee2mqtt/<device name>/set
+  // unless Settings or the card's config name another topic
+  _pushMeals(meals) {
+    const list = [...meals].sort((a, b) => a.time.localeCompare(b.time));
+    this._setPrefs({ meals: list });
+    const schedule = list.map((m) => { const [h, mi] = m.time.split(':').map(Number); return { days: m.days, hour: h, minute: mi, size: m.size }; });
+    const h = this._hass, dev = h?.devices?.[h?.entities?.[this.key]?.device_id];
+    const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
+    this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
+    this._render(true);
+  }
+  _setMeal(i, patch) { const meals = this._meals().map((m) => ({ ...m })); if (!meals[i]) return; meals[i] = { ...meals[i], ...patch }; this._pushMeals(meals); }
+  // a photo chosen: shrunk to at most 480 tall (a cut-out PNG keeps its transparency) and kept with the card's prefs
+  async _takePhoto(which, file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+      const s = Math.min(1, 480 / img.naturalHeight), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      this._setPrefs({ photos: { ...(this._p.photos || {}), [which]: c.toDataURL('image/png') } });
+      this._render(true);
+    } catch { /* not a picture */ } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* ------------------------------------------------------------------ drawing the card */
+  _init() {
+    loadFonts();
+    this._states = this._hass.states;
+    this._prefs = {};
+    this._arts = new Map();
+    this._page = 0;
+    const root = this._root = this.shadowRoot || this.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>' + css + '</style>' +
+      '<section class="card"><header class="head"><button class="iconBtn" type="button" data-open="0" aria-label="More"></button><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-open="0" aria-label="More">' + I.more + '</button></header>' +
+      '<div class="space"></div><div class="controls"></div></section>' +
+      '<dialog class="sheet"><div class="sheetBox"><div class="sheetHead"><div class="iconBtn" aria-hidden="true">' + I.cat + '</div><div class="words"><div class="name"></div><div class="meta"></div></div><button class="moreBtn" type="button" data-close aria-label="Close">' + I.close + '</button></div>' +
+      '<div class="tabs" role="tablist"><button type="button" data-page="0" aria-label="Meal times">' + I.clock + '</button><button type="button" data-page="1" aria-label="Eaten">' + I.bars + '</button><button type="button" data-page="2" aria-label="Settings">' + I.cog + '</button></div><div class="page"></div></div></dialog>';
+    this._el = { card: root.querySelector('.card'), icon: root.querySelector('.head .iconBtn'), name: root.querySelector('.head .name'), meta: root.querySelector('.head .meta'), space: root.querySelector('.space'), controls: root.querySelector('.controls'),
+      sheet: root.querySelector('dialog'), sName: root.querySelector('.sheetHead .name'), sMeta: root.querySelector('.sheetHead .meta'), tabs: root.querySelector('.tabs'), page: root.querySelector('.page') };
+    this._el.icon.innerHTML = I.cat;
+    const art = createFeederArt({ onFeed: () => this._feed() });
+    this._arts.set('card', art);
+    this._el.space.appendChild(art.el);
+    this._wire();
+    this._feedSeen = this._lastFed();
+    this._render(true);
+    this._loadPrefs();
+    if (this.isConnected) this._tick = setInterval(() => this._render(), 30000);
+  }
+  _wire() {
+    const { sheet, page } = this._el;
+    this._root.addEventListener('click', (ev) => {
+      const open = ev.target.closest('[data-open]');
+      if (open) { this._page = Number(open.dataset.open); this._renderSheet(); if (!sheet.open) sheet.showModal(); return; }
+      if (ev.target.closest('[data-close]')) { sheet.close(); return; }
+      const tab = ev.target.closest('[data-page]');
+      if (tab) { this._page = Number(tab.dataset.page); this._renderSheet(); return; }
+      const step = ev.target.closest('[data-serving]');
+      if (step) { this._setServing(Number(step.dataset.serving)); return; }
+      const act = ev.target.closest('[data-act]');
+      if (act) { const [domain, service, id, data] = act.dataset.act.split('|'); this._call(domain, service, { entity_id: id, ...(data ? JSON.parse(data) : {}) }); return; }
+      const meal = ev.target.closest('[data-meal]');
+      if (meal) {
+        const [what, i, v] = meal.dataset.meal.split('|'), meals = this._meals().map((m) => ({ ...m }));
+        if (what === 'add') meals.push({ time: meals.length ? '18:00' : '07:00', size: this._serving().n, days: 'everyday' });
+        else if (what === 'del') meals.splice(Number(i), 1);
+        else if (what === 'size') { if (!meals[Number(i)]) return; meals[Number(i)].size = Math.max(1, Math.min(10, Number(v))); }
+        this._pushMeals(meals);
+        return;
+      }
+      const remove = ev.target.closest('[data-photo-remove]');
+      if (remove) { const photos = { ...(this._p.photos || {}) }; delete photos[remove.dataset.photoRemove]; this._setPrefs({ photos }); this._render(true); }
+    });
+    // the backdrop closes the popup
+    sheet.addEventListener('click', (ev) => { if (ev.target === sheet) sheet.close(); });
+    sheet.addEventListener('close', () => this._render());
+    page.addEventListener('change', (ev) => {
+      const t = ev.target;
+      if (t.dataset.feedTime != null && /^\d\d:\d\d$/.test(t.value)) this._setMeal(Number(t.dataset.feedTime), { time: t.value });
+      else if (t.dataset.feedDaysOf != null) this._setMeal(Number(t.dataset.feedDaysOf), { days: t.value });
+      else if (t.hasAttribute('data-feed-pet')) { this._setPrefs({ pet: t.value.trim() || undefined }); this._render(true); }
+      else if (t.hasAttribute('data-feed-topic')) { this._setPrefs({ topic: t.value.trim() || undefined }); }
+      else if (t.dataset.photo) this._takePhoto(t.dataset.photo, t.files?.[0]);
+    });
+  }
+  _line() {
+    const t = this._lastFed(), bad = this._alert();
+    return this._isFeeding() ? 'Feeding ' + this._pet() + '…' : bad ? bad.text + (t ? ' · fed ' + agoShort(t) : '') : (t ? 'Fed ' + agoShort(t) : 'Not fed yet') + ' · ' + this._todayGrams() + ' g today';
+  }
+  _render(full = false) {
+    if (!this._root || !this._st(this.key)) { if (this._root) this._el.meta.textContent = 'Entity not found: ' + this.key; return; }
+    const { card, name, meta, controls } = this._el, f = this._f(), { n, g } = this._serving(), next = this._nextText();
+    name.textContent = this._name();
+    meta.textContent = this._line();
+    card.classList.toggle('alert', Boolean(this._alert()));
+    this._arts.forEach((a) => a.update(this._view()));
+    const html = (f.serving ? '<div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (n - 1) + '" aria-label="Fewer portions"' + (n <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + n + ' × ' + g + ' g</output><button type="button" data-serving="' + (n + 1) + '" aria-label="More portions"' + (n >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div>' : '') +
+      '<button class="next" type="button" data-open="0" aria-label="' + esc(next.label + ': ' + next.text) + '. Meal times"><span class="nextIcon">' + I.clock + '</span><span class="nextWords"><span class="nextLabel">' + esc(next.label) + '</span><span class="nextText">' + esc(next.text) + '</span></span>' + I.chevron + '</button>';
+    if (controls.innerHTML !== html) controls.innerHTML = html;
+    if (this._el.sheet.open && (full || !this._el.page.querySelector(':focus'))) this._renderSheet();
+  }
+  _renderSheet() {
+    const { sName, sMeta, tabs, page } = this._el;
+    sName.textContent = this._name();
+    sMeta.textContent = this._line();
+    tabs.querySelectorAll('[data-page]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.page) === this._page)));
+    const f = this._f(), pet = this._pet(), { n, g } = this._serving(), mode = this._mode();
+    const seg = (label, items) => '<div class="field"><div class="label">' + esc(label) + '</div><div class="seg" role="group" aria-label="' + esc(label) + '">' + items.map((it) => '<button type="button" data-act="' + esc(it.act) + '" aria-pressed="' + it.pressed + '">' + esc(it.label) + '</button>').join('') + '</div></div>';
+    const act = (domain, service, id, data) => [domain, service, id, data ? JSON.stringify(data) : ''].join('|');
+    const onOff = (id, label) => id && seg(label, [{ label: 'Off', act: act('switch', 'turn_off', id), pressed: this._st(id).state !== 'on' }, { label: 'On', act: act('switch', 'turn_on', id), pressed: this._st(id).state === 'on' }]);
+    if (this._page === 0) {
+      const meals = this._mealsSorted(), bad = this._alert();
+      const row = (m, i) => '<div class="meal" role="group" aria-label="Meal ' + (i + 1) + '"><div class="mealTop"><input class="time" type="time" value="' + esc(m.time) + '" data-feed-time="' + i + '" aria-label="Meal ' + (i + 1) + ' time">' +
+        '<select class="days" data-feed-days-of="' + i + '" aria-label="Meal ' + (i + 1) + ' days">' + Object.entries(DAYS_WORDS).map(([k, w]) => '<option value="' + k + '"' + (m.days === k ? ' selected' : '') + '>' + w + '</option>').join('') + (DAYS_WORDS[m.days] ? '' : '<option value="' + esc(m.days) + '" selected>' + esc(cap(m.days)) + '</option>') + '</select>' +
+        '<button class="del" type="button" data-meal="del|' + i + '" aria-label="Remove meal ' + (i + 1) + '">' + I.close + '</button></div>' +
+        '<div class="step" role="group" aria-label="Meal ' + (i + 1) + ' portions"><button type="button" data-meal="size|' + i + '|' + (m.size - 1) + '" aria-label="Fewer portions"' + (m.size <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + m.size + ' × ' + g + ' g</output><button type="button" data-meal="size|' + i + '|' + (m.size + 1) + '" aria-label="More portions"' + (m.size >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>';
+      const portions = meals.reduce((sum, m) => sum + m.size, 0);
+      const note = mode === 'manual' ? pet + ' is only fed when someone presses Feed.' : meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
+      page.innerHTML = (bad ? '<div class="note bad" role="status">' + esc(bad.kind === 'missed' ? pet + ' missed the ' + bad.text.slice(11) + '. Tap ' + pet + ' to feed.' : 'The feeder reports an error. Check it has food and nothing is stuck.') + '</div>' : '') +
+        (f.mode ? seg('Meals', [{ label: 'On a schedule', act: act('select', 'select_option', f.mode, { option: 'schedule' }), pressed: mode === 'schedule' }, { label: 'Only by hand', act: act('select', 'select_option', f.mode, { option: 'manual' }), pressed: mode === 'manual' }]) : '') +
+        (f.serving ? '<div class="field"><div class="label">Serving</div><div class="step" role="group" aria-label="Serving"><button type="button" data-serving="' + (n - 1) + '" aria-label="Fewer portions"' + (n <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + n + ' × ' + g + ' g</output><button type="button" data-serving="' + (n + 1) + '" aria-label="More portions"' + (n >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>' : '') +
+        (mode === 'manual' ? '' : meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>') +
+        '<div class="note">' + esc(note) + '</div>';
+    } else if (this._page === 1) {
+      const BY = { schedule: 'Schedule', manual: 'Button on the feeder', remote: 'App', button: 'Here' };
+      const dayWord = (t) => { const d0 = startOfDay(Date.now()), d = startOfDay(t); return d === d0 ? 'Today' : d === d0 - 864e5 ? 'Yesterday' : new Date(t).toLocaleDateString(undefined, { weekday: 'long' }); };
+      const feeds = this._log().slice(0, 8);
+      page.innerHTML = '<div class="graphSpace"><div class="groupName">Eaten each day</div><svg class="graph" role="img" aria-label="' + esc(pet) + ', eaten each day"></svg></div>' +
+        (feeds.length ? '<div class="groupName">Feeds</div><div class="rows">' + feeds.map((x) => '<div class="row"><span>' + esc(dayWord(x.at) + ' ' + clock(x.at)) + '</span><span>' + esc(portionsWord(x.portions) + ' · ' + (BY[x.by] || cap(x.by))) + '</span></div>').join('') + '</div>' : '') +
+        '<div class="groupName">Each day</div><div class="rows" data-days></div>';
+      this._drawDays(page.querySelector('svg.graph'), page.querySelector('[data-days]'));
+    } else {
+      const photos = this._p.photos || {}, cfg = this._config;
+      const pic = (which, label, url) => '<div class="photo"><div class="label">' + label + '</div><div class="pic">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<span>Vanya</span>') + '</div><div class="acts"><label>Choose<input type="file" accept="image/*" data-photo="' + which + '"></label>' + (photos[which] ? '<button class="remove" type="button" data-photo-remove="' + which + '">Remove</button>' : '') + '</div></div>';
+      page.innerHTML = onOff(f.lock, 'Child lock') + onOff(f.led, 'Light on the feeder') +
+        '<div class="field"><div class="label">Pet</div><input class="text" type="text" maxlength="24" autocomplete="off" value="' + esc(pet) + '" data-feed-pet aria-label="Pet name" placeholder="Name"></div>' +
+        '<div class="field"><div class="label">Your pet\'s photos</div><div class="photos">' + pic('hungry', 'Hungry', photos.hungry || cfg.photo_hungry) + pic('fed', 'Fed', photos.fed || cfg.photo_fed) + '</div>' +
+        '<div class="note">Two pictures of your pet, cut out from their background (an iPhone can lift the subject from a photo: hold it, then Copy). The hungry one shows until they have eaten, the fed one after. Without them the card shows Vanya.</div></div>' +
+        '<div class="field"><div class="label">MQTT topic for meal times</div><input class="text" type="text" autocomplete="off" value="' + esc(this._p.topic || cfg.topic || '') + '" data-feed-topic aria-label="MQTT topic" placeholder="zigbee2mqtt/' + esc(this._name()) + '/set"></div>';
+    }
+  }
+  // a fortnight of what was eaten: each day's top of the weight and portions sensors (they count up through the day)
+  // from the recorder, today's from the sensors themselves
+  async _days() {
+    const f = this._f(), today = startOfDay(Date.now()), c = this._daysCache;
+    if (c && Date.now() - c.at < 5 * 60000) return c.rows;
+    const ids = [f.weight, f.portions].filter(Boolean), byDay = {};
+    if (ids.length) {
+      const res = await Promise.resolve().then(() => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(today - 13 * 864e5).toISOString(), statistic_ids: ids, period: 'day', types: ['max'] })).catch(() => null);
+      const take = (id, k) => (res?.[id] || []).forEach((r) => { (byDay[startOfDay(r.start)] ||= {})[k] = Number(r.max) || 0; });
+      if (f.weight) take(f.weight, 'g');
+      if (f.portions) take(f.portions, 'portions');
+    }
+    byDay[today] = { g: Math.max(byDay[today]?.g || 0, this._todayGrams()), portions: Math.max(byDay[today]?.portions || 0, this._num(f.portions, 0)) };
+    const rows = [...Array(14)].map((_, i) => { const day = today - (13 - i) * 864e5; return { day, g: byDay[day]?.g || 0, portions: byDay[day]?.portions || 0 }; });
+    this._daysCache = { at: Date.now(), rows };
+    return rows;
+  }
+  async _drawDays(svgEl, list) {
+    const rows = await this._days();
+    if (!svgEl.isConnected) return;
+    const W = Math.max(200, svgEl.clientWidth || 376), H = Math.max(80, svgEl.clientHeight || 150), top = 18, base = H - 18, slot = W / rows.length, bw = Math.min(28, slot * 0.6);
+    const max = Math.max(1, ...rows.map((r) => r.g)), y = (v) => base - (v / max) * (base - top), last = rows.length - 1;
+    const before = rows.slice(0, -1).filter((r) => r.g > 0), avg = before.length ? before.reduce((sum, r) => sum + r.g, 0) / before.length : 0;
+    svgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svgEl.innerHTML = [top, (top + base) / 2, base].map((ly) => '<line x1="0" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" stroke="var(--line)" stroke-width="1"/>').join('') +
+      rows.map((r, i) => (r.g > 0 ? '<rect x="' + (i * slot + (slot - bw) / 2).toFixed(1) + '" y="' + y(r.g).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (base - y(r.g)).toFixed(1) + '" rx="3" fill="' + (i === last ? 'var(--primary)' : 'var(--text)') + '"/>' : '')).join('') +
+      rows.map((r, i) => '<text x="' + (i * slot + slot / 2).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle">' + new Date(r.day).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</text>').join('') +
+      '<text x="0" y="11">Today ' + rows[last].g + ' g' + (avg ? ' · ' + Math.round(avg) + ' g a day before' : '') + '</text>';
+    if (list) list.innerHTML = [...rows].reverse().slice(0, 7).map((r, i) => '<div class="row"><span>' + (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : new Date(r.day).toLocaleDateString(undefined, { weekday: 'long' })) + '</span><span>' + (r.portions ? portionsWord(r.portions) + ' · ' : '') + Math.round(r.g) + ' g</span></div>').join('');
+  }
+}
+
+// the card editor: the feeder, the pet's name and the two photos' addresses
+class HomeCoreFeederCardEditor extends HTMLElement {
+  setConfig(config) { this._config = { ...config }; this._draw(); }
+  set hass(hass) { this._hass = hass; this._draw(); }
+  _draw() {
+    if (!this._config) return;
+    const feeders = Object.keys(this._hass?.states || {}).filter((id) => isFeederKey(id, this._hass.states));
+    const field = (key, label, hint) => '<label style="display:block;margin:0 0 12px"><div style="font:500 13px/18px system-ui;margin-bottom:4px">' + label + '</div><input data-key="' + key + '" list="' + (key === 'entity' ? 'hcFeeders' : '') + '" value="' + esc(this._config[key] || '') + '" placeholder="' + esc(hint) + '" style="width:100%;box-sizing:border-box;height:40px;padding:0 12px;border:1px solid var(--divider-color,#888);border-radius:10px;background:transparent;color:inherit;font:14px system-ui"></label>';
+    this.innerHTML = '<div style="padding:4px 0">' + field('entity', 'Feeder (its Feed button)', 'button.kitchen_feeder_feed') + '<datalist id="hcFeeders">' + feeders.map((id) => '<option value="' + esc(id) + '">').join('') + '</datalist>' +
+      field('name', 'Name', 'Feeder') + field('pet', 'Pet', 'Vanya') + field('photo_hungry', 'Photo when hungry (optional)', '/local/pets/milo-hungry.png') + field('photo_fed', 'Photo when fed (optional)', '/local/pets/milo-fed.png') + field('topic', 'MQTT topic for meal times (optional)', 'zigbee2mqtt/Kitchen feeder/set') + '</div>';
+    this.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
+      const next = { ...this._config };
+      if (inp.value.trim()) next[inp.dataset.key] = inp.value.trim(); else delete next[inp.dataset.key];
+      this._config = next;
+      this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: next }, bubbles: true, composed: true }));
+    }));
+  }
+}
+
+if (!customElements.get('homecore-feeder-card')) {
+  customElements.define('homecore-feeder-card', HomeCoreFeederCard);
+  customElements.define('homecore-feeder-card-editor', HomeCoreFeederCardEditor);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: 'homecore-feeder-card', name: 'HomeCore Feeder', description: 'A pet feeder in HomeCore\'s shape: tap the pet to feed, meal times, what was eaten.', preview: false });
+  console.info('%c HOMECORE FEEDER %c ' + VERSION + ' ', 'background:#3aaee8;color:#090909;font-weight:700', '');
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeCore Feeder dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  body { margin: 0; min-height: 100vh; background: #0b0b0d; color: #f5f5f7; font: 14px/20px Inter, system-ui, sans-serif; --primary-text-color: #f5f5f7; --secondary-text-color: #a0a0a6; --card-background-color: #1c1c1e; --primary-color: #03a9f4; }
+  body.light { background: #e9e9ec; color: #1d1d1f; --primary-text-color: #1d1d1f; --secondary-text-color: #6e6e73; --card-background-color: #fff; }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+  .narrow { max-width: 360px; }
+  .bar { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+  .bar button { height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: #2a2a2c; color: #fff; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<div class="bar">
+  <button id="feedBtn">Feed from the app</button>
+  <button id="agoBtn">Last fed: 3 h ago</button>
+  <button id="themeBtn">Light</button>
+</div>
+<script type="module">
+  import '/src/homecore-feeder-card.js';
+  // a pretend Home Assistant: the Aqara feeder's entities as Zigbee2MQTT names them, a recorder with a fortnight, and
+  // the frontend's user data in localStorage
+  const B = 'kitchen_feeder';
+  const now = () => new Date().toISOString();
+  const dayStart = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  let fedAt = Date.now() - 150 * 60000;
+  const states = {};
+  const put = (id, state, attributes = {}, changed = now()) => { states[id] = { entity_id: id, state: String(state), attributes, last_changed: changed, last_updated: changed }; };
+  put('button.' + B + '_feed', new Date(fedAt).toISOString(), { friendly_name: 'Kitchen feeder Feed', icon: 'mdi:cat' });
+  put('number.' + B + '_serving_size', '2', { friendly_name: 'Serving size', min: 1, max: 10, step: 1 });
+  put('number.' + B + '_portion_weight', '8', { friendly_name: 'Portion weight', min: 1, max: 20, unit_of_measurement: 'g' });
+  put('select.' + B + '_mode', 'schedule', { friendly_name: 'Mode', options: ['schedule', 'manual'] });
+  put('sensor.' + B + '_feeding_source', 'schedule', { friendly_name: 'Feeding source' });
+  put('sensor.' + B + '_feeding_size', '2', { friendly_name: 'Feeding size' });
+  put('sensor.' + B + '_portions_per_day', '3', { friendly_name: 'Portions per day' }, new Date(fedAt).toISOString());
+  put('sensor.' + B + '_weight_per_day', '24', { friendly_name: 'Weight per day', unit_of_measurement: 'g' }, new Date(fedAt).toISOString());
+  put('binary_sensor.' + B + '_error', 'off', { friendly_name: 'Error' });
+  put('switch.' + B + '_child_lock', 'off', { friendly_name: 'Child lock' });
+  put('switch.' + B + '_led_indicator', 'on', { friendly_name: 'LED indicator' });
+  const history = [...Array(14)].map((_, i) => { const day = dayStart(Date.now()) - (13 - i) * 864e5; const p = [4, 4, 3, 5, 4, 4, 2, 4, 5, 4, 4, 3, 4, 3][i]; return { day, g: p * 8, portions: p }; });
+  const cards = [];
+  const hass = {
+    states,
+    entities: { ['button.' + B + '_feed']: { device_id: 'dev1', platform: 'mqtt' } },
+    devices: { dev1: { name: 'Kitchen feeder', name_by_user: null } },
+    user: { is_admin: true },
+    callService(domain, service, data = {}) {
+      const id = data.entity_id;
+      if ((domain === 'button' && service === 'press') || (domain === 'select' && service === 'select_option' && data.option === 'START')) {
+        const n = Number(states['number.' + B + '_serving_size'].state) || 1, g = Number(states['number.' + B + '_portion_weight'].state) || 8;
+        fedAt = Date.now();
+        put(id, now(), states[id].attributes);
+        put('sensor.' + B + '_portions_per_day', Number(states['sensor.' + B + '_portions_per_day'].state) + n, states['sensor.' + B + '_portions_per_day'].attributes);
+        put('sensor.' + B + '_weight_per_day', Number(states['sensor.' + B + '_weight_per_day'].state) + n * g, states['sensor.' + B + '_weight_per_day'].attributes);
+        put('sensor.' + B + '_feeding_source', 'remote', {}); put('sensor.' + B + '_feeding_size', n, {});
+      } else if (domain === 'number' && service === 'set_value') put(id, data.value, states[id].attributes);
+      else if (domain === 'select' && service === 'select_option') put(id, data.option, states[id].attributes);
+      else if (domain === 'switch') put(id, service === 'turn_on' ? 'on' : service === 'turn_off' ? 'off' : states[id].state === 'on' ? 'off' : 'on', states[id].attributes);
+      else if (domain === 'mqtt' && service === 'publish') console.info('mqtt.publish', data.topic, data.payload);
+      push();
+      return Promise.resolve();
+    },
+    callWS(msg) {
+      if (msg.type === 'frontend/get_user_data') { try { return Promise.resolve({ value: JSON.parse(localStorage.getItem('dev:' + msg.key)) }); } catch { return Promise.resolve({ value: null }); } }
+      if (msg.type === 'frontend/set_user_data') { localStorage.setItem('dev:' + msg.key, JSON.stringify(msg.value)); return Promise.resolve({}); }
+      if (msg.type === 'recorder/statistics_during_period') {
+        const out = {};
+        for (const id of msg.statistic_ids) out[id] = history.map((h) => ({ start: h.day, max: id.includes('weight') ? h.g : h.portions }));
+        return Promise.resolve(out);
+      }
+      return Promise.reject(new Error('unknown ' + msg.type));
+    },
+  };
+  function push() { const next = { ...hass, states: { ...states } }; cards.forEach((c) => { c.hass = next; }); }
+  const board = document.getElementById('board');
+  for (const [cls, config] of [['', { entity: 'button.' + B + '_feed' }], ['narrow', { entity: 'button.' + B + '_feed', name: 'Vanya' }]]) {
+    const wrap = document.createElement('div'); wrap.className = cls;
+    const card = document.createElement('homecore-feeder-card');
+    card.setConfig(config);
+    wrap.appendChild(card); board.appendChild(wrap); cards.push(card);
+  }
+  push();
+  document.getElementById('feedBtn').addEventListener('click', () => hass.callService('button', 'press', { entity_id: 'button.' + B + '_feed' }));
+  document.getElementById('agoBtn').addEventListener('click', () => { fedAt = Date.now() - 180 * 60000; const iso = new Date(fedAt).toISOString(); put('button.' + B + '_feed', iso, states['button.' + B + '_feed'].attributes, iso); put('sensor.' + B + '_portions_per_day', states['sensor.' + B + '_portions_per_day'].state, {}, iso); push(); });
+  document.getElementById('themeBtn').addEventListener('click', () => document.body.classList.toggle('light'));
+</script>
+</body>
+</html>

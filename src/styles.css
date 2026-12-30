@@ -1,0 +1,109 @@
+/* HomeCore's measures (Design 01): a 4 px scale; cards cornered 28, tiles and controls 16; controls 44 tall, rows 56;
+   icon buttons 40; Inter for words, Geist for figures; the page's own text and card colours, Home Assistant's blue for
+   what is picked. The card follows Home Assistant's theme through its variables, dark or light */
+:host {
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-tile: Geist, var(--font);
+  --card-bg: var(--ha-card-background, var(--card-background-color, #1c1c1e));
+  --text: var(--primary-text-color, #f5f5f7);
+  --muted: var(--secondary-text-color, #a0a0a6);
+  --tile: color-mix(in srgb, var(--text) 8%, transparent);
+  --line: color-mix(in srgb, var(--text) 12%, transparent);
+  --primary: var(--primary-color, #03a9f4);
+  --danger: #e5484d;
+  --hair: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
+  display: block;
+}
+* { box-sizing: border-box; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+.card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border-radius: var(--ha-card-border-radius, 28px);
+  background: var(--card-bg); box-shadow: var(--ha-card-box-shadow, none);
+  color: var(--text); font: 400 14px/20px var(--font);
+}
+
+/* the head: an icon button, the name, a line under it, and ⋯ */
+.head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.iconBtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--tile); box-shadow: var(--hair); color: var(--text); }
+.iconBtn svg { width: 24px; height: 24px; fill: currentColor; }
+.words { flex: 1 1 auto; min-width: 0; }
+.name { font: 600 15px/20px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { color: var(--muted); font: 400 13px/18px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.alert .meta { color: var(--danger); }
+.moreBtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); }
+.moreBtn:hover { background: var(--tile); }
+.moreBtn svg { width: 22px; height: 22px; fill: currentColor; }
+
+/* the space: the drawing, as wide as the card, 16:9 unless the card is told a height */
+.space { display: flex; width: 100%; aspect-ratio: 16 / 9; min-height: 160px; border-radius: 16px; overflow: hidden; }
+.space > svg { display: block; flex: 1 1 0; width: 100%; height: 100%; min-height: 0; }
+
+/* the controls: the serving stepper (44) and the next meal row (56) */
+.controls { display: flex; flex-direction: column; gap: 8px; }
+.step { display: flex; align-items: center; height: 44px; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); }
+.step button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); border-radius: 16px; }
+.step button:disabled { color: var(--muted); cursor: default; }
+.step button svg { width: 22px; height: 22px; fill: currentColor; }
+.step output { flex: 1 1 auto; text-align: center; font: 500 20px/24px var(--font-tile); font-variant-numeric: tabular-nums; }
+.next { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 12px; border: 0; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); color: var(--text); text-align: left; }
+.next .nextIcon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--muted); }
+.next .nextIcon svg, .next > svg { width: 22px; height: 22px; fill: currentColor; }
+.next > svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.nextWords { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nextLabel { color: var(--muted); font: 400 12px/14px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nextText { font: 500 20px/22px var(--font-tile); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the popup (More): a 440 wide card with pages */
+dialog.sheet { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0; border: 0; border-radius: 28px; background: var(--card-bg); color: var(--text); font: 400 14px/20px var(--font); overflow: hidden; }
+dialog.sheet::backdrop { background: rgba(0, 0, 0, .55); }
+.sheetBox { display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 32px); padding: 16px; overflow: auto; }
+.sheetHead { display: flex; align-items: center; gap: 12px; }
+.sheetHead .words { flex: 1 1 auto; }
+.tabs { display: flex; gap: 8px; }
+.tabs button { flex: 1 1 0; display: grid; place-items: center; height: 44px; padding: 0; border: 0; border-radius: 16px; background: var(--tile); color: var(--muted); }
+.tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.tabs button svg { width: 22px; height: 22px; fill: currentColor; }
+.page { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.label { color: var(--muted); font: 400 12px/14px var(--font); }
+.seg { display: flex; gap: 4px; height: 44px; padding: 4px; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); }
+.seg button { flex: 1 1 0; border: 0; border-radius: 12px; background: none; color: var(--text); font: 500 14px/20px var(--font); }
+.seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.seg button:disabled { color: var(--muted); cursor: default; }
+.note { color: var(--muted); font: 400 13px/18px var(--font); }
+.note.bad { color: var(--danger); }
+.link { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; padding: 0 8px 0 16px; border: 0; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); color: var(--text); font: 500 15px/20px var(--font); text-align: left; }
+.link svg { width: 22px; height: 22px; fill: currentColor; color: var(--muted); }
+.groupName { color: var(--muted); font: 400 12px/14px var(--font); }
+.rows { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 400 14px/20px var(--font); }
+.row > span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rows:empty { display: none; }
+
+/* a meal: its time and days, remove, then its portions */
+.meal { display: flex; flex-direction: column; gap: 8px; }
+.mealTop { display: flex; align-items: center; gap: 8px; }
+.time, .days, .text { height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); color: var(--text); font: 500 16px/20px var(--font-tile); font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
+.time { flex: 0 0 auto; width: auto; min-width: 0; color-scheme: dark; }
+.days { flex: 1 1 auto; min-width: 0; padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 18px center, right 13px center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.text { width: 100%; font-family: var(--font); }
+.del { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); color: var(--muted); }
+.del svg { width: 22px; height: 22px; fill: currentColor; }
+
+/* the Eaten graph */
+.graphSpace { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--tile); }
+svg.graph { display: block; width: 100%; height: 150px; }
+svg.graph text { fill: var(--muted); font: 400 11px var(--font); }
+
+/* the photos: the two pictures, each a tile with the picture, choose and remove */
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--tile); box-shadow: var(--hair); }
+.photo .pic { display: grid; place-items: center; height: 120px; border-radius: 12px; background: #3aaee8; overflow: hidden; }
+.photo .pic img { max-width: 100%; max-height: 100%; }
+.photo .pic span { color: #fff; font: 600 12px/14px var(--font); opacity: .8; }
+.photo .acts { display: flex; gap: 8px; }
+.photo label, .photo .remove { flex: 1 1 0; display: grid; place-items: center; height: 36px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 500 13px/16px var(--font); cursor: pointer; }
+.photo input[type="file"] { display: none; }

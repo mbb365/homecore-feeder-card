@@ -1,0 +1,14 @@
+{
+  "name": "homecore-feeder-card",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A HomeCore card for a pet feeder: tap the cat to feed, meal times, what was eaten",
+  "scripts": {
+    "dev": "vite --port 5191 --open /dev/",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10"
+  }
+}
