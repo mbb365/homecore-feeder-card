@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -231,9 +231,14 @@ class HomeCoreFeederCard extends HTMLElement {
     const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
     const way = this._scheduleWay();
-    if (way === 'mqtt') this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
-    // ZHA has no schedule entity, so the frame goes to the feeder's Lumi cluster itself, as Zigbee2MQTT sends it
-    else if (way === 'zha') this._call('zha', 'set_zigbee_cluster_attribute', { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 0xFCC0, cluster_type: 'in', attribute: 0xFFF1, value: feederScheduleHex(list), manufacturer: 0x115F });
+    // the write's result shows on the Scheduler page, so a refusal is not silent
+    const sent = way === 'mqtt' ? this._hass.callService('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) })
+      // ZHA has no schedule entity, so the frame goes to the feeder's Lumi cluster itself, as Zigbee2MQTT sends it
+      : way === 'zha' ? this._hass.callService('zha', 'set_zigbee_cluster_attribute', { ieee: this._zhaIeee(), endpoint_id: 1, cluster_id: 0xFCC0, cluster_type: 'in', attribute: 0xFFF1, value: feederScheduleHex(list), manufacturer: 0x115F }) : null;
+    if (sent) {
+      this._wrote = { at: Date.now(), way, pending: true };
+      Promise.resolve(sent).then(() => { this._wrote = { at: Date.now(), way, ok: true }; }, (e) => { console.warn('homecore-feeder-card: schedule not written', e); this._wrote = { at: Date.now(), way, ok: false, error: e?.message || e?.body?.message || String(e) }; }).then(() => this._render(true));
+    }
     const f = this._f(), modeOpt = f.mode && (this._attr(f.mode).options || []).find((o) => /^schedule$/i.test(o));
     if (way && modeOpt && !/^schedule$/i.test(this._st(f.mode).state)) this._call('select', 'select_option', { entity_id: f.mode, option: modeOpt });
     this._render(true);
@@ -408,6 +413,7 @@ class HomeCoreFeederCard extends HTMLElement {
       const portions = meals.reduce((sum, m) => sum + m.size, 0);
       const note = meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
       meals_.innerHTML = pageTitle(1) + meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>' +
+        (this._wrote ? '<div class="note' + (this._wrote.ok === false ? ' bad' : '') + '" role="status">' + esc(this._wrote.pending ? 'Sending the schedule to the feeder…' : this._wrote.ok ? 'Schedule sent to the feeder at ' + clock(this._wrote.at) + (this._wrote.way === 'zha' ? ' over ZHA.' : ' over MQTT.') : 'The feeder did not take the schedule: ' + this._wrote.error) + '</div>' : '') +
         '<div class="note">' + esc(note) + (this._scheduleWay() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
     }
     {
