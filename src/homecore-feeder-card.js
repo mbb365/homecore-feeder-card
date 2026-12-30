@@ -18,7 +18,7 @@
 import css from './styles.css?inline';
 import { createFeederArt } from './feeder-art.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const PREFS_KEY = 'homecore_feeder';
 const FEED_SHOW = 7000; // the pet eats for this long after a feed
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -159,7 +159,6 @@ class HomeCoreFeederCard extends HTMLElement {
     return (Array.isArray(sched) ? sched : []).map((m) => ({ time: String(m.hour).padStart(2, '0') + ':' + String(m.minute).padStart(2, '0'), size: Number(m.size) || 1, days: m.days || 'everyday' }));
   }
   _mealsSorted() { return [...this._meals()].sort((a, b) => a.time.localeCompare(b.time)); }
-  _mode() { const f = this._f(); return f.mode ? this._st(f.mode).state : 'schedule'; }
   _nextMeal() {
     const meals = this._mealsSorted(), now = new Date();
     for (let d = 0; d < 8; d++) for (const m of meals) {
@@ -170,7 +169,6 @@ class HomeCoreFeederCard extends HTMLElement {
     return null;
   }
   _nextText() {
-    if (this._mode() === 'manual') return { label: 'Meal times', text: 'By hand only' };
     const n = this._nextMeal();
     if (!n) return { label: 'Meal times', text: 'None yet' };
     return { label: n.inDays === 0 ? 'Next meal' : n.inDays === 1 ? 'Next meal, tomorrow' : 'Next meal, ' + new Date(n.at).toLocaleDateString(undefined, { weekday: 'long' }), text: n.time + ' · ' + portionsWord(n.size) };
@@ -179,7 +177,6 @@ class HomeCoreFeederCard extends HTMLElement {
   _alert() {
     const f = this._f();
     if (f.error && this._st(f.error).state === 'on') return { kind: 'error', text: 'Feeder error' };
-    if (this._mode() === 'manual') return null;
     const now = Date.now(), fed = this._lastFed() || 0, day = new Date();
     for (const back of [0, 1]) for (const m of this._mealsSorted()) {
       if (!onDay(m.days, (day.getDay() + 7 - back) % 7)) continue;
@@ -222,6 +219,8 @@ class HomeCoreFeederCard extends HTMLElement {
     const dev = this._dev();
     const topic = this._p.topic || this._config.topic || 'zigbee2mqtt/' + (dev?.name_by_user || dev?.name || this._name()) + '/set';
     if (this._overMqtt()) this._call('mqtt', 'publish', { topic, payload: JSON.stringify({ schedule }) });
+    const f = this._f();
+    if (f.mode && this._st(f.mode).state === 'manual' && (this._attr(f.mode).options || []).includes('schedule')) this._call('select', 'select_option', { entity_id: f.mode, option: 'schedule' });
     this._render(true);
   }
   // only a Zigbee2MQTT feeder takes a schedule from here (over MQTT); on ZHA or another integration the meal times
@@ -350,7 +349,7 @@ class HomeCoreFeederCard extends HTMLElement {
     const { sName, sMeta, ctls } = this._el, [ctl, meals_, eaten, settings] = ctls;
     sName.textContent = this._name();
     sMeta.textContent = this._line();
-    const f = this._f(), pet = this._pet(), { n, g } = this._serving(), mode = this._mode();
+    const f = this._f(), pet = this._pet(), { n, g } = this._serving();
     const seg = (label, items) => '<div class="field"><div class="label">' + esc(label) + '</div><div class="seg" role="group" aria-label="' + esc(label) + '">' + items.map((it) => '<button type="button" data-act="' + esc(it.act) + '" aria-pressed="' + it.pressed + '">' + esc(it.label) + '</button>').join('') + '</div></div>';
     const act = (domain, service, id, data) => [domain, service, id, data ? JSON.stringify(data) : ''].join('|');
     const onOff = (id, label) => id && seg(label, [{ label: 'Off', act: act('switch', 'turn_off', id), pressed: this._st(id).state !== 'on' }, { label: 'On', act: act('switch', 'turn_on', id), pressed: this._st(id).state === 'on' }]);
@@ -366,10 +365,9 @@ class HomeCoreFeederCard extends HTMLElement {
         '<button class="del" type="button" data-meal="del|' + i + '" aria-label="Remove meal ' + (i + 1) + '">' + I.close + '</button></div>' +
         '<div class="step" role="group" aria-label="Meal ' + (i + 1) + ' portions"><button type="button" data-meal="size|' + i + '|' + (m.size - 1) + '" aria-label="Fewer portions"' + (m.size <= 1 ? ' disabled' : '') + '>' + I.minus + '</button><output>' + m.size + ' × ' + g + ' g</output><button type="button" data-meal="size|' + i + '|' + (m.size + 1) + '" aria-label="More portions"' + (m.size >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>';
       const portions = meals.reduce((sum, m) => sum + m.size, 0);
-      const note = mode === 'manual' ? pet + ' is only fed when someone presses Feed.' : meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
-      meals_.innerHTML = (f.mode ? seg('Meals', [{ label: 'On a schedule', act: act('select', 'select_option', f.mode, { option: 'schedule' }), pressed: mode === 'schedule' }, { label: 'Only by hand', act: act('select', 'select_option', f.mode, { option: 'manual' }), pressed: mode === 'manual' }]) : '') +
-        (mode === 'manual' ? '' : meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>') +
-        '<div class="note">' + esc(note) + (mode === 'manual' || this._overMqtt() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
+      const note = meals.length ? 'On the schedule ' + pet + ' gets ' + (meals.every((m) => m.days === 'everyday') ? '' : 'up to ') + portionsWord(portions) + ' a day, ' + portions * g + ' g.' : 'No meal times yet: ' + pet + ' is fed by hand until you add one.';
+      meals_.innerHTML = meals.map(row).join('') + '<button class="link" type="button" data-meal="add"><span>Add a meal time</span>' + I.plus + '</button>' +
+        '<div class="note">' + esc(note) + (this._overMqtt() ? '' : ' These meal times stay in the card as reminders (a missed meal shows as an alert); over ' + esc(({ zha: 'ZHA', mqtt: 'Zigbee2MQTT', matter: 'Matter', aqara: 'Aqara' })[this._hass?.entities?.[this.key]?.platform] || cap(this._hass?.entities?.[this.key]?.platform || 'this integration')) + ' the feeder\'s own schedule is not set from here.') + '</div>';
     }
     {
       const BY = { schedule: 'Schedule', manual: 'Button on the feeder', remote: 'App', button: 'Here' };
